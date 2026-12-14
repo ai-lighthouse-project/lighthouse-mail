@@ -64,12 +64,16 @@ test("Thread: a reply being written keeps its place, its focus and the email abo
   await box.evaluate((t) => { t.scrollTop = t.scrollHeight; });
   const top = await box.evaluate((t) => t.scrollTop);
   expect(top).toBeGreaterThan(40);
+  // where the reply is on the screen: what must not move. (Not the thread's scroll offset: the AI's summary can come
+  // above the email meanwhile, 55px of it, and the thread scrolls by as much to keep the reply where it is.)
+  const place = () => editor.evaluate((e) => e.getBoundingClientRect().top);
+  const was = await place();
   const again = reread(page);
   await appPost(panel, instance, "sync");
   await again;
   await page.waitForTimeout(500);
   expect(await marked(frame)).toBe(1);                                    // (the same frame: never loaded again)
-  expect(Math.abs((await box.evaluate((t) => t.scrollTop)) - top)).toBeLessThan(3);
+  expect(Math.abs((await place()) - was)).toBeLessThan(3);
   await expect(editor).toBeFocused();
   await page.keyboard.type(" je#");                                       // (Done, next, Trash -- had the focus gone)
   await expect(editor).toContainText("Thanks, see you there je#");
