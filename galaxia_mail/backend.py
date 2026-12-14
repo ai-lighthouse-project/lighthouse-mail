@@ -1286,6 +1286,13 @@ class Mail:
                 self._set_status(a, "expired", "Signed out: sign in again.")
             return []
         changed: List[str] = []
+
+        def said(status: str, error: str = "") -> None:
+            # how this sync went is the account's state only while the sign-in it used is still the account's: one
+            # signed out, or signed in again, while it ran (take_shared closed its provider, or opened another) has
+            # said its own since -- a sync that began before must not mark a signed-out account connected again
+            if a.provider is p:
+                self._set_status(a, status, error)
         try:
             meta = self.meta(a.key)
             if not meta.get("address"):
@@ -1328,14 +1335,15 @@ class Mail:
                 a.dirty = set()
             self._recount(a, touched, full=first)
             self.store.set_setting(f"cursor:{a.key}", cursor)
-            a.last_sync = time.time()
-            self._set_status(a, "connected")
+            if a.provider is p:
+                a.last_sync = time.time()
+            said("connected")
         except Offline as exc:
-            self._set_status(a, "offline", str(exc))
+            said("offline", str(exc))
         except AuthExpired as exc:
-            self._set_status(a, "expired", str(exc))
+            said("expired", str(exc))
         except ProviderError as exc:
-            self._set_status(a, "error", str(exc))
+            said("error", str(exc))
         return changed
 
     def _fill(self, a: Account, query: str = "", labels: Iterable[str] = (), most: int = 50) -> List[str]:
