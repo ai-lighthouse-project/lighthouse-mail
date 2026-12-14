@@ -440,6 +440,7 @@ class OwnAgentTest(Base):
         self.ask_ai()
         self.assertEqual(self.fake.platform.started, [])
         self.assertEqual([c for c, _ in self.fake.platform.sent], ["c1"])
+        self.assertEqual(self.ask("GET", "state")["agent"], "c1")   # (the panel's "Send to agent" lists it first)
 
     def older_galaxia(self):
         """A Galaxia before 1.18: its agents.list says no `own`."""

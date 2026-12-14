@@ -105,7 +105,7 @@ pictures blocked until "Show images") on the panel's own background, its colours
     rows: [], cur: 0, picked: new Set(), anchor: null, loading: false, listError: "", most: 100, more: false, behind: 0, paging: false,
     open: null, thread: null, threadError: "", folded: new Set(), shownQuotes: new Set(), shownImages: new Set(),
     triaging: new Set(), asks: [], compose: null, search: "", searches: [],
-    navOpen: keep.get("nav", window.innerWidth > 900), screen: null, undos: [], mode: "whole", attached: [],
+    navOpen: keep.get("nav", window.innerWidth > 900), screen: null, undos: [], mode: "whole", attached: [], agent: "",
     reveal: false, frameH: new Map(), imagesFrom: new Set(), inviteReplies: new Map(),
   };
   let crew = [];                                   // the group's agents, as its list shows them (galaxia.ui.actors)
@@ -1328,8 +1328,9 @@ pictures blocked until "Show images") on the panel's own background, its colours
 
   // ---------------------------------------------------------------- "Send to agent": the open thread, to an agent of the group
   // As the Files and LaTeX editors' and Slack's "Send to an agent": a box for what the user wants, then the agents of
-  // Mail's group as its list has them (galaxia.ui.actors: `crew`) -- its coordinator agent first, then the latest busy
-  // first; closed ones left out, but saved ones -- and the one picked is sent the user's words with the thread (sendText),
+  // Mail's group as its list has them (galaxia.ui.actors: `crew`) -- Mail's own agent first (`ownAgent`, closed or not:
+  // a message wakes it), then its coordinator agent, then the latest busy first; closed ones left out, but saved ones --
+  // and the one picked is sent the user's words with the thread (sendText),
   // as the user's own message, as Chat sends one. ↵ sends to the agent marked, ⇧↵ a new line, ↑↓ marks another; Esc, or
   // a press outside, puts it away.
   const SEND_QUOTE_MAX = 20000;                    // characters of a thread quoted to an agent; older messages past it: not
@@ -1342,10 +1343,21 @@ pictures blocked until "Show images") on the panel's own background, its colours
     if (said) return `“${said.length > 40 ? `${said.slice(0, 40).trimEnd()}…` : said}”`;
     return a.channel ? `agent ${a.channel.slice(0, 8)}` : "an agent";
   }
-  function pickable() {
-    const open = crew.filter((a) => a.channel && (stateOf(a)[0] !== "closed" || a.saved));
+  function pickable(own) {
+    const open = crew.filter((a) => a.channel && a.channel !== (own && own.channel) && (stateOf(a)[0] !== "closed" || a.saved));
     const lead = open.filter((a) => a.role === "coordinator");
-    return [...lead, ...open.filter((a) => a.role !== "coordinator").sort((x, y) => (y.last || 0) - (x.last || 0))];
+    const first = own ? [crew.find((a) => a.channel === own.channel) || own] : [];
+    return [...first, ...lead, ...open.filter((a) => a.role !== "coordinator").sort((x, y) => (y.last || 0) - (x.last || 0))];
+  }
+  // Mail's own agent, as the backend has it (its state's `agent`: the one its AI asks), else the one the platform made
+  // with the instance: of the agents attached to it ((1.18) its own; on 1.17 every one attached is), the one named
+  // "Mail", else the only one -- never a job's ("Mail · sorting" beside it). An agents.list row; null: none
+  const OWN_NAME = "Mail";
+  async function ownAgent() {
+    let rows = [];
+    try { rows = (await galaxia.agents.list()).filter((r) => r && r.channel && r.own !== false); } catch { return null; }
+    const nm = (r) => (r.name && typeof r.name === "object" ? r.name.text : r.name) || "";
+    return rows.find((r) => r.channel === S.agent) || rows.find((r) => nm(r) === OWN_NAME) || (rows.length === 1 ? rows[0] : null);
   }
   // a message to an agent of Mail's group, attached to Mail or not: every agent of its group may use it (Galaxia's
   // DESIGN.md step 44). A platform that refuses one not attached: it is attached first, and sent again
@@ -1358,10 +1370,11 @@ pictures blocked until "Show images") on the panel's own background, its colours
       await galaxia.agents.send(ch, text);
     }
   }
-  function sendPick(anchor, what) {
+  async function sendPick(anchor, what) {
+    const own = await ownAgent();
     let ask = null;
     openPop(() => {
-      const items = pickable();
+      const items = pickable(own);
       let on = 0, busy = false;
       ask = el("textarea", { class: "send-ask", rows: "2", "aria-label": "What the agent should do", placeholder: "What should it do with it?" });
       const list = el("div", { class: "send-list", role: "listbox", "aria-label": "Agents" });
@@ -1376,7 +1389,7 @@ pictures blocked until "Show images") on the panel's own background, its colours
         a.avatar ? el("img", { src: avatarSrc(a.avatar), alt: "", draggable: "false" })
           : el("span", { class: "send-dot", style: `--h:${a.avatar_hue ?? a.hue ?? hue(a.channel)}`, "aria-hidden": "true" }),
         el("span", { class: "nm" }, a.role === "coordinator" ? "Coordinator agent" : agentName(a)),
-        el("span", { class: "st" }, stateOf(a)[1] || ""))) : [el("div", { class: "send-none" }, "No agents in this group yet. Start one from the list's +.")]));
+        el("span", { class: "st" }, own && a.channel === own.channel ? "Mail's agent" : stateOf(a)[1] || ""))) : [el("div", { class: "send-none" }, "No agents in this group yet. Start one from the list's +.")]));
         const it = list.querySelector(".send-it.on");
         if (it) it.scrollIntoView({ block: "nearest" });
       };
@@ -2613,6 +2626,7 @@ pictures blocked until "Show images") on the panel's own background, its colours
     S.held = got.held || S.held;
     S.triaging = new Set(got.triaging || []);
     S.older = got.older || null;
+    S.agent = got.agent || "";
     drawBar(); drawNav();
     if (!S.screen) await loadList();
     if (S.open) openThread(S.open, { keep: true });
@@ -2636,6 +2650,7 @@ pictures blocked until "Show images") on the panel's own background, its colours
     S.searches = got.searches || [];
     S.triaging = new Set(got.triaging || []);
     S.older = got.older || null;
+    S.agent = got.agent || "";
     drawBar(); drawNav();
     if (S.setup.provider !== "sample" && !S.accounts.length) { showScreen(setupScreen); return; }
     if (!S.accounts.length) { showSettings("accounts"); return; }      // (the sample, every account removed)

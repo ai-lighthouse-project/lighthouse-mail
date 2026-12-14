@@ -1787,7 +1787,8 @@ class Mail:
                 "splits": self.splits(), "counts": self.counts(), "drafts": [self._shown(d) for d in
                                                                              self.store.drafts()],
                 "activity": self.store.activity(10), "held": self.store.holding("undo"),
-                "searches": self.store.searches(), "triaging": list(self._triaging), "older": self.older_state()}
+                "searches": self.store.searches(), "triaging": list(self._triaging), "older": self.older_state(),
+                "agent": self._agent_channel()}
 
     def list_view(self, view: str, fresh: bool = False, most: int = 100, account=None, past: bool = False) -> dict:
         """A list's rows: `split:<id>` (the inbox's split), a folder (FOLDERS), `label:<account>/<id>` (or

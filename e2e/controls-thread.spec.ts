@@ -221,11 +221,13 @@ test("Thread: Send to agent, its picker: the agent picked is sent the words, the
     const pop = panel.locator("#pop");
     const send = panel.locator(".t-actions").getByRole("button", { name: "Send to agent" });
 
-    // opened, then put away by Esc: nothing sent, the thread still open
+    // opened, Mail's own agent first (the one the platform made with it), then put away by Esc: nothing sent
     await send.click();
     await expect(pop).toContainText("“Q3 budget: final numbers”");
     const option = pop.getByRole("option").filter({ hasText: agent.slice(0, 8) });
     await expect(option).toBeVisible();
+    await expect(pop.getByRole("option").first()).toContainText("Mail's agent");
+    await expect(pop.getByRole("option").first()).toHaveAttribute("aria-selected", "true");   // (Enter sends to it)
     await expect(pop.locator("textarea")).toBeFocused();
     await page.keyboard.press("Escape");
     await expect(pop).toBeHidden();
