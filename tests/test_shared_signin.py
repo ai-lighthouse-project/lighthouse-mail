@@ -126,6 +126,77 @@ class SignInTest(SharedSignInTest):
         self.app.look_shared()
         self.assertEqual(self.accounts(), [(ME, "expired")])
 
+    def held_sync(self):
+        """A sync of the account under way, held inside its provider's `changes` (the call to Gmail) -> (the account,
+        the provider it uses, let it go on and wait for its end)."""
+        import threading
+        a = self.app.accounts["a1"]
+        p = a.provider
+        entered, release = threading.Event(), threading.Event()
+        real = google.Gmail.changes
+
+        def slow(provider, cursor):
+            if provider is p:
+                entered.set()
+                self.assertTrue(release.wait(20))
+            return real(provider, cursor)
+        patcher = mock.patch.object(google.Gmail, "changes", slow)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        running = threading.Thread(target=self.app.sync, daemon=True)
+        running.start()
+        self.assertTrue(entered.wait(20), "the sync reached its provider")
+
+        def go_on():
+            release.set()
+            running.join(20)
+            self.assertFalse(running.is_alive())
+        self.addCleanup(release.set)
+        return a, p, go_on
+
+    def taken_up(self):
+        self.cal.set_client(self.g.client())
+        self.start()
+        self.cal.save(ME, "rt-good", MAIL + CAL, self.cal.client())
+        self.app.look_shared()
+        self.app.sync()
+        self.assertEqual(self.accounts(), [(ME, "connected")])
+
+    def test_a_sync_under_way_as_the_account_is_signed_out_does_not_say_it_connected(self):
+        self.taken_up()
+        a, p, go_on = self.held_sync()
+        synced = a.last_sync
+        os.remove(os.path.join(self.home, "google", "accounts", f"{ME}.json"))   # signed out, the sync still running
+        self.app.look_shared()
+        self.assertIsNone(a.provider)
+        self.assertEqual(self.accounts(), [(ME, "expired")])
+        go_on()                                                               # the sync begun before ends, whatever way
+        self.assertEqual(self.accounts(), [(ME, "expired")])
+        self.assertEqual(a.last_sync, synced)
+        # and, signed out, a later sync finds no provider: still expired -- said so even where its state was stale
+        self.app.sync()
+        self.assertEqual(self.accounts(), [(ME, "expired")])
+        a.status = "connected"
+        self.app.sync()
+        self.assertEqual(self.accounts(), [(ME, "expired")])
+
+    def test_a_sync_under_way_as_the_account_is_signed_in_again_says_nothing_of_the_new_sign_in(self):
+        self.taken_up()
+        a, p, go_on = self.held_sync()
+        synced = a.last_sync
+        self.g.refresh_tokens["rt-new"] = ME
+        self.cal.save(ME, "rt-new", MAIL + CAL, self.cal.client())            # signed in again, the sync still running
+        self.app.look_shared()
+        self.assertIsNot(a.provider, p)
+        self.assertEqual(a.rt, "rt-new")
+        now = (a.status, a.error)
+        go_on()                                              # the old sign-in's sync ends: the new one's state is its own
+        self.assertEqual((a.status, a.error, a.last_sync), (*now, synced))
+        self.assertEqual(a.rt, "rt-new")
+        self.app.sync()                                                       # and the new sign-in's own sync says it
+        self.assertEqual(self.accounts(), [(ME, "connected")])
+        self.assertGreater(a.last_sync, synced)
+
     def test_an_account_without_mails_access_is_offered_and_one_click_connects_it(self):
         self.cal.set_client(self.g.client())
         self.cal.save(ME, "rt-good", CAL, self.cal.client())              # signed in before Mail was installed

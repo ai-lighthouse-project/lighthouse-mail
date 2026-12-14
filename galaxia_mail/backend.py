@@ -1279,13 +1279,29 @@ class Mail:
             self.tell_panels({"kind": "synced", "at": self.last_sync})
 
     def _sync_account(self, a: Account, full: bool = False) -> List[str]:
-        p = a.provider
-        a.last_try = time.time()
-        if p is None:
-            if a.status not in ("expired", "error"):
-                self._set_status(a, "expired", "Signed out: sign in again.")
-            return []
+        # The provider this sync uses, taken under the lock take_shared replaces it under -- as is, below, what the
+        # sync says of the account once it ends. Never held over a call to the provider: only to read which provider
+        # is the account's, and to say its state. (Its order: _sync_lock, then _lock, as everywhere a sync takes it.)
+        with self._lock:
+            p = a.provider
+            a.last_try = time.time()
+            if p is None:                              # (signed out: said here, with the provider seen gone)
+                if a.status not in ("expired", "error"):
+                    self._set_status(a, "expired", "Signed out: sign in again.")
+                return []
         changed: List[str] = []
+
+        def said(status: str, error: str = "") -> None:
+            # How this sync went is the account's state only while the sign-in it used is still the account's: one
+            # signed out, or signed in again, while it ran (take_shared closed its provider, or opened another) has
+            # said its own since -- a sync that began before must not mark a signed-out account connected again.
+            # Seen and said in one step, under the lock a provider is replaced under.
+            with self._lock:
+                if a.provider is not p:
+                    return
+                if status == "connected":
+                    a.last_sync = time.time()
+                self._set_status(a, status, error)
         try:
             meta = self.meta(a.key)
             if not meta.get("address"):
@@ -1328,14 +1344,13 @@ class Mail:
                 a.dirty = set()
             self._recount(a, touched, full=first)
             self.store.set_setting(f"cursor:{a.key}", cursor)
-            a.last_sync = time.time()
-            self._set_status(a, "connected")
+            said("connected")
         except Offline as exc:
-            self._set_status(a, "offline", str(exc))
+            said("offline", str(exc))
         except AuthExpired as exc:
-            self._set_status(a, "expired", str(exc))
+            said("expired", str(exc))
         except ProviderError as exc:
-            self._set_status(a, "error", str(exc))
+            said("error", str(exc))
         return changed
 
     def _fill(self, a: Account, query: str = "", labels: Iterable[str] = (), most: int = 50) -> List[str]:
