@@ -156,8 +156,15 @@ test("Setup: with the shared client, Sign in with Google; an account Calendar si
 
 test("Set it up for me: the agent's steps, the user's turns, test users asked, the downloaded client picked up", async ({ page, context }) => {
   const { panel, instance, scr } = await opened(page, context);
-  writeFileSync(join(BROWSER, "old-client.json"), JSON.stringify(client("old-1.apps.googleusercontent.com")));
-  utimesSync(join(BROWSER, "old-client.json"), new Date(Date.now() - 3600_000), new Date(Date.now() - 3600_000));   // (downloaded before)
+  // A client file downloaded before the setup begins, which it must not take for its own: put in the downloads as the
+  // press reaches the backend, before the setup starts there. (Put there before the press, the screen's own look at
+  // the downloads -- every few seconds while no client is kept -- could find it first and offer "Use it" in place of
+  // "Set it up for me": the press then had no button to land on.)
+  await page.route(/\/api\/google\/auto(\?|$)/, async (route) => {
+    writeFileSync(join(BROWSER, "old-client.json"), JSON.stringify(client("old-1.apps.googleusercontent.com")));
+    utimesSync(join(BROWSER, "old-client.json"), new Date(Date.now() - 3600_000), new Date(Date.now() - 3600_000));   // (downloaded before)
+    await route.continue();
+  }, { times: 1 });
   await scr.getByRole("button", { name: "Set it up for me" }).click();
   const steps = scr.locator(".gs-steps .gs-step");
   await expect(steps).toHaveCount(8);
