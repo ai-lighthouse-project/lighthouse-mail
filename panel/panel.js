@@ -1354,8 +1354,8 @@ pictures blocked until "Show images") on the panel's own background, its colours
   // "Mail", else the only one -- never a job's ("Mail · sorting" beside it). An agents.list row; null: none
   const OWN_NAME = "Mail";
   async function ownAgent() {
-    let rows = [];
-    try { rows = (await galaxia.agents.list()).filter((r) => r && r.channel && r.own !== false); } catch { return null; }
+    const rows = await galaxia.agents.list().then((l) => l.filter((r) => r && r.channel && r.own !== false), () => null);
+    if (!rows) return null;
     const nm = (r) => (r.name && typeof r.name === "object" ? r.name.text : r.name) || "";
     return rows.find((r) => r.channel === S.agent) || rows.find((r) => nm(r) === OWN_NAME) || (rows.length === 1 ? rows[0] : null);
   }
