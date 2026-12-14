@@ -54,6 +54,10 @@ and in Gmail's Drafts until you send, edit or discard it, and the agent is told 
 or snoozes is shown in the panel, where you can undo it. When you open a thread, the agents are told, so "this email"
 means it. New mail can be told to them as it arrives (Settings: important only, all, or none).
 
+**Send to agent**, on an open thread (or from `⌘K`), sends a thread to any agent of Mail's group: say what it should do,
+pick the agent (`↑`/`↓`, `Enter`), and it gets your words with the thread quoted (each message's own words, its
+attachments' ids) and the thread's id, as a message of yours.
+
 ## Connect Gmail
 
 Mail signs in to Google with an OAuth client of your own, so your mail goes from Google to your computer and nowhere

@@ -67,6 +67,7 @@ with several accounts, or to fix a control that couldn't work).
 | Control | What it should do | How | Result |
 |---|---|---|---|
 | Back | The list | thr | works |
+| Send to agent (also in ⌘K) | Its picker: what to do, then the group's agents (↵ sends to the one marked, ↑↓ another, Esc closes); the agent picked is sent the words and the thread, quoted, with its id | thr | new |
 | Done / Move to inbox | Archive (the next thread opened) / back to the inbox | thr | works |
 | Restore / Not spam / Unsnooze (in Trash, Spam, Snoozed) | As in the list | list (keys), thr | new |
 | Snooze | Its picker | thr | works |

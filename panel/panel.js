@@ -64,6 +64,7 @@ pictures blocked until "Show images") on the panel's own background, its colours
     doc: `<path d="M4 1.8h5.2L12.5 5v9.2H4z"/><path d="M9 1.8V5h3.5"/>`,
     reminder: `<path d="M8 2.2a4.6 4.6 0 104.6 4.6"/><path d="M12.6 2.4v3h-3"/><path d="M8 4.6V7l1.6 1"/>`,
     check: `<path d="M3.5 8.2 6.5 11 12.5 5"/>`,
+    toAgent: `<path d="M2.25 8h10.5M9 4.25 12.75 8 9 11.75"/>`,
   };
   function icon(name, size = 16) {
     const t = document.createElement("template");
@@ -107,6 +108,7 @@ pictures blocked until "Show images") on the panel's own background, its colours
     navOpen: keep.get("nav", window.innerWidth > 900), screen: null, undos: [], mode: "whole", attached: [],
     reveal: false, frameH: new Map(), imagesFrom: new Set(), inviteReplies: new Map(),
   };
+  let crew = [];                                   // the group's agents, as its list shows them (galaxia.ui.actors)
   const isSplit = (v) => v.startsWith("split:");
   // ---------------------------------------------------------------- accounts: all together ("all"), or one (its key)
   const many = () => S.accounts.length > 1;
@@ -685,6 +687,8 @@ pictures blocked until "Show images") on the panel's own background, its colours
     TH = frameTheme();
     const t = S.thread.thread;
     const acts = el("div", { class: "t-actions" },
+      el("button", { type: "button", class: "t-send", "aria-label": "Send to agent", title: "Send this thread to an agent, with what it should do", onclick: (e) => sendThread(e.currentTarget) },
+        icon("toAgent"), el("span", {}, "Send to agent")),
       t.trash ? tBtn("undo", "Restore (#)", () => act("untrash", [t.id])) : t.spam ? tBtn("inbox", "Not spam (!)", () => act("not_spam", [t.id]))
         : t.snoozed ? tBtn("inbox", "Unsnooze (Shift+H)", () => act("unsnooze", [t.id]))
           : t.inbox ? tBtn("done", "Done (E)", () => act("done", [t.id])) : tBtn("inbox", "Move to inbox (Shift+E)", () => act("inbox", [t.id])),
@@ -784,12 +788,21 @@ pictures blocked until "Show images") on the panel's own background, its colours
     return node;
   }
 
-  // plain text: its own words, then what it quotes folded behind "•••"
-  function plainBody(m) {
-    const lines = (m.text || "").replace(/\s+$/, "").split("\n");
+  // where a message's quoting starts ("On ... wrote:", then "> " lines to its end; a forward's head): its line, else -1
+  function quoteStart(lines) {
     let cut = lines.findIndex((ln, i) => /^On .{4,200}wrote:\s*$/.test(ln.trim()) && (lines[i + 1] || "").trim().startsWith(">"));
     if (cut < 0) cut = lines.findIndex((ln, i) => ln.trim().startsWith(">") && lines.slice(i).every((x) => !x.trim() || x.trim().startsWith(">")));
     if (cut < 0) cut = lines.findIndex((ln) => ln.trim() === "---------- Forwarded message ---------");
+    return cut;
+  }
+  function ownWords(text) {
+    const lines = String(text || "").replace(/\s+$/, "").split("\n"), cut = quoteStart(lines);
+    return (cut >= 0 ? lines.slice(0, cut) : lines).join("\n");
+  }
+  // plain text: its own words, then what it quotes folded behind "•••"
+  function plainBody(m) {
+    const lines = (m.text || "").replace(/\s+$/, "").split("\n");
+    const cut = quoteStart(lines);
     const own = cut >= 0 ? lines.slice(0, cut) : lines;
     const out = [el("div", { class: "plain" }, linkify(own.join("\n").replace(/\s+$/, "")))];
     if (cut >= 0) {
@@ -1287,10 +1300,11 @@ pictures blocked until "Show images") on the panel's own background, its colours
     if (top + h > app.height - 8) top = Math.max(8, r.top - h - 6);
     box.style.left = `${left}px`; box.style.top = `${top}px`;
   }
-  function openPop(build, anchor) {
+  function openPop(build, anchor, cls = "") {
     closePop();
     const box = $("pop");
     const back = document.activeElement;
+    box.className = cls ? `pop ${cls}` : "pop";
     box.replaceChildren(...build());
     placePop(box, anchor);
     const away = (e) => { if (!box.contains(e.target)) closePop(); };
@@ -1310,6 +1324,124 @@ pictures blocked until "Show images") on the panel's own background, its colours
       else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closePop(); }
     });
     return { reset: () => { i = 0; mark(); } };
+  }
+
+  // ---------------------------------------------------------------- "Send to agent": the open thread, to an agent of the group
+  // As the Files and LaTeX editors' and Slack's "Send to an agent": a box for what the user wants, then the agents of
+  // Mail's group as its list has them (galaxia.ui.actors: `crew`) -- its coordinator agent first, then the latest busy
+  // first; closed ones left out, but saved ones -- and the one picked is sent the user's words with the thread (sendText),
+  // as the user's own message, as Chat sends one. ↵ sends to the agent marked, ⇧↵ a new line, ↑↓ marks another; Esc, or
+  // a press outside, puts it away.
+  const SEND_QUOTE_MAX = 20000;                    // characters of a thread quoted to an agent; older messages past it: not
+  const avatarSrc = (name) => `${galaxia.origin || ""}/avatars/${encodeURIComponent(name)}.svg`;
+  const stateOf = (a) => (Array.isArray(a.status) ? a.status : [a.status || "idle", ""]);
+  function agentName(a) {                          // its name; without one, its first message, quoted
+    const named = a.name && (typeof a.name === "string" ? a.name : a.name.text);
+    if (named) return named;
+    const said = String(a.last_user_message || a.said || "").split("\n")[0].trim();
+    if (said) return `“${said.length > 40 ? `${said.slice(0, 40).trimEnd()}…` : said}”`;
+    return a.channel ? `agent ${a.channel.slice(0, 8)}` : "an agent";
+  }
+  function pickable() {
+    const open = crew.filter((a) => a.channel && (stateOf(a)[0] !== "closed" || a.saved));
+    const lead = open.filter((a) => a.role === "coordinator");
+    return [...lead, ...open.filter((a) => a.role !== "coordinator").sort((x, y) => (y.last || 0) - (x.last || 0))];
+  }
+  // a message to an agent of Mail's group, attached to Mail or not: every agent of its group may use it (Galaxia's
+  // DESIGN.md step 44). A platform that refuses one not attached: it is attached first, and sent again
+  async function toAgent(ch, text) {
+    try {
+      await galaxia.agents.send(ch, text);
+    } catch (e) {
+      if (S.attached.includes(ch)) throw e;
+      await galaxia.agents.attach(ch);
+      await galaxia.agents.send(ch, text);
+    }
+  }
+  function sendPick(anchor, what) {
+    let ask = null;
+    openPop(() => {
+      const items = pickable();
+      let on = 0, busy = false;
+      ask = el("textarea", { class: "send-ask", rows: "2", "aria-label": "What the agent should do", placeholder: "What should it do with it?" });
+      const list = el("div", { class: "send-list", role: "listbox", "aria-label": "Agents" });
+      const err = el("div", { class: "send-err", role: "alert" });
+      const grow = () => { ask.style.height = "auto"; ask.style.height = `${Math.min(ask.scrollHeight + 2, 160)}px`; };
+      const draw = () => {
+        list.replaceChildren(...(items.length ? items.map((a, i) => el("div", {
+          class: `send-it${i === on ? " on" : ""}`, role: "option", "aria-selected": String(i === on),
+          onmousedown: (e) => e.preventDefault(),     // the box keeps the keys
+          onmousemove: () => { if (on !== i) { on = i; draw(); } },
+          onclick: () => go(a) },
+        a.avatar ? el("img", { src: avatarSrc(a.avatar), alt: "", draggable: "false" })
+          : el("span", { class: "send-dot", style: `--h:${a.avatar_hue ?? a.hue ?? hue(a.channel)}`, "aria-hidden": "true" }),
+        el("span", { class: "nm" }, a.role === "coordinator" ? "Coordinator agent" : agentName(a)),
+        el("span", { class: "st" }, stateOf(a)[1] || ""))) : [el("div", { class: "send-none" }, "No agents in this group yet. Start one from the list's +.")]));
+        const it = list.querySelector(".send-it.on");
+        if (it) it.scrollIntoView({ block: "nearest" });
+      };
+      async function go(a) {
+        if (busy) return;
+        const words = ask.value.trim();
+        if (!words) { ask.classList.add("bad"); ask.placeholder = "Say what it should do first."; ask.focus(); return; }
+        busy = true; list.setAttribute("aria-busy", "true"); err.textContent = "";
+        try {
+          await toAgent(a.channel, what.message(words));
+          closePop();
+          toast(`Sent to ${a.role === "coordinator" ? "the coordinator agent" : agentName(a)}.`);
+        } catch (e) { err.textContent = `Not sent: ${why(e)}`; busy = false; list.removeAttribute("aria-busy"); }
+      }
+      ask.addEventListener("input", () => { ask.classList.remove("bad"); grow(); });
+      ask.addEventListener("keydown", (e) => {
+        if (e.isComposing || e.keyCode === 229) return;
+        if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closePop(); return; }
+        if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); if (items.length) go(items[on]); return; }
+        if ((e.key === "ArrowDown" || e.key === "ArrowUp") && !ask.value.includes("\n") && items.length) {
+          e.preventDefault();
+          on = (on + (e.key === "ArrowDown" ? 1 : items.length - 1)) % items.length;
+          draw();
+        }
+      });
+      draw();
+      requestAnimationFrame(grow);
+      return [el("h3", {}, "Send to agent"), el("div", { class: "send-about" }, what.about), ask, list, err,
+        el("div", { class: "send-ft" }, "↵ send · ⇧↵ new line · ↑↓ choose agent · Esc close")];
+    }, anchor, "send");
+    if (ask) ask.focus();
+  }
+  // The open thread, to an agent: as mail_read shows a thread -- its subject, account (with two or more), and each
+  // message's sender, recipients, time, own words (what it quotes left out) and attachments, with their ids -- quoted,
+  // newest kept when it is too long, and its id last, for mail_read and mail_draft
+  function sendText(t) {
+    return (words) => {
+      const msgs = t.messages || [];
+      const parts = [];
+      let room = SEND_QUOTE_MAX, left = 0;
+      for (let i = msgs.length - 1; i >= 0; i--) {
+        const m = msgs[i];
+        const to = [...(m.to || []), ...(m.cc || [])].map((p) => said(p)).join(", ");
+        const own = ownWords(m.text || "").replace(/\s+$/, "");
+        const body = own.length > SEND_QUOTE_MAX ? `${own.slice(0, SEND_QUOTE_MAX).trimEnd()} …(cut)` : own;   // (one long email: its start)
+        const lines = [`[message ${m.id}] From ${said(m.from)}${to ? ` to ${to}` : ""}, ${new Date(m.date * 1000).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}:`,
+          ...(body ? body.split("\n").map((l) => `> ${l}`) : []),
+          ...(m.attachments || []).filter((a) => !a.inline || a.name).map((a) => `>   Attachment: ${a.name} [attachment ${m.id}/${a.id || a.cid}]`)];
+        const text = lines.join("\n");
+        if (parts.length && text.length > room) { left = i + 1; break; }
+        parts.unshift(text);
+        room -= text.length;
+      }
+      const a = many() && acct(t.account);
+      return [words, "",
+        `This email thread, in my Mail: "${t.subject || "(no subject)"}" (${msgs.length} message${msgs.length === 1 ? "" : "s"})${a ? `\nAccount: ${a.address}` : ""}`,
+        ...(left ? ["", `(${left} earlier message${left === 1 ? "" : "s"} not quoted here: mail_read the thread for them)`] : []),
+        ...parts.flatMap((p) => ["", p]),
+        "", `[thread ${t.id}]`].join("\n");
+    };
+  }
+  function sendThread(anchor) {
+    if (!S.thread || !S.thread.thread) return;
+    const t = S.thread.thread;
+    sendPick(anchor, { about: `“${t.subject || "(no subject)"}”`, message: sendText(t) });
   }
 
   function snoozePicker(ids, anchor, opts = {}) {
@@ -1909,6 +2041,7 @@ pictures blocked until "Show images") on the panel's own background, its colours
       { name: "Reply", key: "R", run: () => openCompose({ mode: "reply" }), when: () => open },
       { name: "Reply all", key: "A", run: () => openCompose({ mode: "reply_all" }), when: () => open },
       { name: "Forward", key: "F", run: () => openCompose({ mode: "forward" }), when: () => open },
+      { name: "Send to agent", key: "", run: () => sendThread(document.querySelector("#thread .t-send")), when: () => open && !!S.thread },
       { name: "Undo", key: "Z", run: () => undo() },
       { name: "Select thread", key: "X", run: () => { const r = S.rows[S.cur]; if (r) pick(r.id, S.cur, false); }, when: () => !open },
       { name: "Next split", key: "Tab", run: () => nextSplit(1) },
@@ -2350,6 +2483,7 @@ pictures blocked until "Show images") on the panel's own background, its colours
   });
 
   // ---------------------------------------------------------------- what the backend tells
+  galaxia.ui.actors((group) => { crew = (group && group.agents) || []; });
   galaxia.ui.onMessage((x) => {
     if (x.counts) S.counts = x.counts;
     switch (x.kind) {

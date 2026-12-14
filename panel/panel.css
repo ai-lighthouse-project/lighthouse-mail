@@ -181,6 +181,9 @@ a { color: var(--md-link); }
 .t-actions button { width: 30px; height: 30px; border-radius: 7px; display: grid; place-items: center; color: var(--ink-2); }
 .t-actions button:hover { background: var(--wash); color: var(--ink); }
 .t-actions button[aria-pressed="true"] { color: var(--s4); }
+.t-actions .t-send { width: auto; display: inline-flex; align-items: center; gap: 6px; padding: 0 10px 0 8px; margin-right: 6px;
+  font-size: 12.5px; font-weight: 600; color: var(--ink); box-shadow: inset 0 0 0 1px var(--ring); }
+.t-actions .t-send svg { color: var(--accent); }
 .t-body { padding: 4px 28px 0; max-width: 860px; }
 .summary { display: flex; gap: 10px; align-items: flex-start; margin: 4px 0 14px; padding: 10px 12px; border-radius: 9px;
   background: var(--ai-wash); color: var(--ink); font-size: 13px; }
@@ -347,6 +350,27 @@ a { color: var(--md-link); }
 .pop .opt .on { color: var(--accent); }
 .pop .parsed { font-size: 12px; color: var(--ink-2); padding: 6px 9px 2px; min-height: 22px; }
 .pop .parsed.bad { color: var(--muted); }
+/* "Send to agent": what to do, then the group's agents, as the editors' and Slack's picker has them */
+.pop.send { width: 340px; max-width: calc(100% - 16px); display: flex; flex-direction: column; gap: 6px; padding: 8px; }
+.pop.send h3 { margin: 2px 2px 0; }
+.send-about { color: var(--ink-2); font-size: 12.5px; padding: 0 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.send-ask { width: 100%; min-height: 34px; max-height: 160px; padding: 7px 9px; font: inherit; font-size: 13.5px; resize: none; color: var(--ink);
+  background: var(--surface); border: 1px solid var(--accent); border-radius: 7px; outline: none; }
+.send-ask.bad { border-color: var(--critical); }
+.send-ask.bad::placeholder { color: var(--critical); }
+.send-list { max-height: 260px; overflow-y: auto; display: grid; align-content: start; gap: 1px; }
+.send-list[aria-busy="true"] { opacity: .6; pointer-events: none; }
+.send-it { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; align-items: center; gap: 0 8px; padding: 4px 8px;
+  border-radius: 6px; cursor: pointer; }
+.send-it.on { background: var(--selected); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent); }
+.send-it img, .send-dot { width: 20px; height: 20px; border-radius: 50%; display: block; }
+.send-dot { background: hsl(var(--h, 210) 60% 52%); }
+.send-it .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.send-it .st { color: var(--muted); font-size: 11.5px; white-space: nowrap; }
+.send-none { color: var(--muted); padding: 6px 8px; }
+.send-err { color: var(--critical); font-size: 12px; padding: 0 2px; }
+.send-err:empty { display: none; }
+.send-ft { color: var(--muted); font-size: 11px; padding: 4px 2px 0; border-top: 1px solid var(--ring); }
 
 /* -- the command palette */
 .palette { position: absolute; inset: 0; z-index: 50; background: color-mix(in srgb, var(--page) 45%, transparent);
@@ -472,6 +496,8 @@ a { color: var(--md-link); }
   .sb-text, .search-btn kbd { display: none; }
   .search-btn { padding: 0 7px; background: transparent; }
   .t-actions .wide { display: none; }
+  .t-actions .t-send { width: 30px; padding: 0; margin-right: 2px; justify-content: center; }
+  .t-actions .t-send span { display: none; }
 }
 @media (max-width: 1080px) { .side { display: none !important; } }
 

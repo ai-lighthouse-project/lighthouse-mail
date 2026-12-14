@@ -3,7 +3,11 @@
 // and Esc, download), pictures shown once or always, the sender beside it (recent threads, all mail with them, write
 // to them, VIP), the reply box and R A F with the inline reply's close, the AI's summary and suggested replies (the
 // app's agent answering with its tool), and an agent's draft edited or discarded.
-import { expect, test } from "./galaxia/test";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { expect, holdCalls, Refusal, test } from "./galaxia/test";
+import { GATHERER } from "./galaxia/home";
 import { appGet, focusList, opened, tool } from "./mail";
 
 
@@ -194,4 +198,65 @@ test("Thread: the AI's summary and suggested replies, and an agent's draft edite
   await expect(panel.locator("#compose .editor")).toHaveText("Are the prints ready?");
   await expect(panel.locator("#compose .c-head")).toContainText("draft by an agent");
   await focusList(panel).catch(() => {});
+});
+
+test("Thread: Send to agent, its picker: the agent picked is sent the words, then the thread quoted, with its id", async ({
+  page,
+}) => {
+  const cwd = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "mail-agent-")));
+  const started = await page.request.post("/api/sessions", { data: { gatherer: GATHERER, cwd, harness: "claude" } });
+  expect(started.ok(), await started.text()).toBe(true);
+  const agent = String((await started.json()).session_id);
+  // what the panel sends, held here and answered as the platform would: its words are this test's to read
+  const calls = await holdCalls(page, {
+    "agents.send": (args) => ({ channel: args.channel }),
+    "agents.attach": () => new Refusal("refused", "no attach expected"),
+  });
+  const sends = () => calls.filter((c) => c.call === "agents.send");
+  try {
+    const { panel } = await opened(page);
+    await panel.locator("#list .row", { hasText: "Q3 budget" }).click();
+    const title = panel.locator(".t-title h1");
+    await expect(title).toHaveText("Q3 budget: final numbers");
+    const pop = panel.locator("#pop");
+    const send = panel.locator(".t-actions").getByRole("button", { name: "Send to agent" });
+
+    // opened, then put away by Esc: nothing sent, the thread still open
+    await send.click();
+    await expect(pop).toContainText("“Q3 budget: final numbers”");
+    const option = pop.getByRole("option").filter({ hasText: agent.slice(0, 8) });
+    await expect(option).toBeVisible();
+    await expect(pop.locator("textarea")).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(pop).toBeHidden();
+    await expect(title).toHaveText("Q3 budget: final numbers");
+
+    // from the command palette; nothing said: not sent, the box asks for words
+    await page.keyboard.press("ControlOrMeta+k");
+    await page.keyboard.type("Send to agent");
+    await page.keyboard.press("Enter");
+    await expect(pop.locator("textarea")).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(pop.locator("textarea")).toHaveClass(/bad/);
+    expect(sends()).toEqual([]);
+
+    // said, and the agent picked: the words, the thread (its messages' own words, oldest first) and its id
+    await page.keyboard.type("Draft a reply: keep the $18k for the offsite.");
+    await option.click();
+    await expect(pop).toBeHidden();
+    await expect(panel.locator("#toasts")).toContainText(`Sent to agent ${agent.slice(0, 8)}.`);
+    expect(sends()).toHaveLength(1);
+    expect(sends()[0].args.channel).toBe(agent);
+    const text = String(sends()[0].args.text);
+    expect(text).toMatch(/^Draft a reply: keep the \$18k for the offsite\.\n\nThis email thread, in my Mail: "Q3 budget: final numbers" \(3 messages\)\n/);
+    expect(text).toContain("> Finance closed the Q3 numbers this morning.");
+    expect(text).toMatch(/\[message [^\]]+\] From Maya [^\n]+ to [^\n]+, [^\n]+:\n> Hi Jordan,/);
+    expect(text).toMatch(/>   Attachment: Q3-budget\.pdf \[attachment [^\]]+\]/);
+    expect(text.indexOf("Finance closed the Q3")).toBeLessThan(text.lastIndexOf("[message "));   // (oldest first)
+    expect(text).toMatch(/\n\n\[thread t-budget\]$/);
+    expect(calls.filter((c) => c.call === "agents.attach")).toEqual([]);
+  } finally {
+    await page.request.post("/api/discard", { data: { session_id: agent } });
+    fs.rmSync(cwd, { recursive: true, force: true });
+  }
 });

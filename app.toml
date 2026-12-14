@@ -69,6 +69,8 @@ compact = true
 
 [capabilities]
 message_agents = true
+# its group's agents, as its list shows them: the thread's "Send to agent" offers them to pick from
+actors = true
 notify = true
 context = true
 
