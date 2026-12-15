@@ -1,7 +1,7 @@
 # Mail
 
-Your Gmail beside your agents, used in the style of Superhuman: a split inbox, keyboard-first, with AI done by the
-app's own agent. Every agent of its group can read, search, label and draft mail. Only you send it.
+Your Gmail beside your agents: a split inbox, keyboard-first, with AI done by the app's own agent. Every agent of its
+group can read, search, label and draft mail. Only you send it.
 
 An app of [Lighthouse](https://github.com/ai-lighthouse-project/lighthouse) (`app.toml`: what it is, its tools, what it may do). Its
 backend is the Python package `galaxia_mail` (`python -m galaxia_mail.backend`), its panel `panel/` (plain

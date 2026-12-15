@@ -74,7 +74,7 @@ It never sees a secret: the backend names the client by its id's first character
     else if (g.client) {
       body = [
         auto && auto.result === "ready" ? el("div", { class: "gs-ready", role: "status" }, "✓ Client ready. Sign in with Google to finish.") : "",
-        el("p", { class: "gs-lead" }, `Sign in with Google. Mail and Calendar share one sign-in: an account you connect here connects in both.`),
+        el("p", { class: "gs-lead" }, `Sign in with Google. Mail and Calendar share one sign-in.`),
         offers,
         el("div", { class: "gs-row" }, btn("Sign in with Google", g.offers && g.offers.length ? "" : "primary", "signin", () => o.signIn("", "")),
           el("span", { class: "gs-sub" }, `Client ${g.client}`)),

@@ -1,6 +1,6 @@
 """Mail's backend: a plain program, run as its manifest says (`python -m galaxia_mail.backend`, in the app's folder) --
 `setup(galaxia)` registers what it answers on the `galaxia` object (connect()'s, or a test's FakeGalaxia's), then
-`galaxia.run()` serves it: the user's Gmail in a panel, used in the style of Superhuman, with AI done by the app's own
+`galaxia.run()` serves it: the user's Gmail in a panel, keyboard-first, with AI done by the app's own
 agent, and tools for any agent attached to it.
 
 Where the mail is: accounts, any number, each a mailbox with a provider of its own (providers/): `google` (Gmail's REST
@@ -813,8 +813,8 @@ class Mail:
         """An account's sign-in lapsed (revoked, or expired): the user told once, the notification opening its
         "Sign in again"."""
         address = self.meta(a.key).get("address") or "an account"
-        self._notice("Mail: sign in again", f"The Google sign-in for {address} expired or was turned off. Sign in "
-                     "again to keep its mail in sync.", f"signin:{a.key}", {"signin": a.key})
+        self._notice("Mail: sign in again", f"The Google sign-in for {address} expired or was turned off.",
+                     f"signin:{a.key}", {"signin": a.key})
 
     def _acct_state(self, a: Account) -> dict:
         meta = self.meta(a.key)

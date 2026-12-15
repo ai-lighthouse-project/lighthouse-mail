@@ -1,14 +1,14 @@
-# The user's Gmail beside their agents, used in the style of Superhuman: a split inbox, keyboard-first, with AI done by
-# the app's own agent (sorting new mail, one-line summaries, suggested replies, writing in the user's voice, answering
-# questions about the inbox) and tools for any agent attached to it: read, search, draft and label. Agents never
-# send mail: only the user's Send in the panel sends. (galaxia_mail/backend.py, a plain program written with
+# The user's Gmail beside their agents: a split inbox, keyboard-first, with AI done by the app's own agent (sorting new
+# mail, one-line summaries, suggested replies, writing in the user's voice, answering questions about the inbox) and
+# tools for any agent attached to it: read, search, draft and label. Agents never send mail: only the user's Send in the
+# panel sends. (galaxia_mail/backend.py, a plain program written with
 # galaxia_app: a Python package, its dependencies Google's sign-in libraries in pyproject.toml.) Any number of Google
 # accounts, in one unified inbox or one at a time; they serve every gatherer; each gatherer has one instance, and its
 # agents use it when they work with it (access "task").
 name = "mail"
 label = "Mail"
 version = "1"
-description = "your Gmail, fast and keyboard-first, with AI that sorts, summarizes and drafts for you to send"
+description = "your Gmail, keyboard-first; agents sort, summarize and draft for you to send"
 instances = "one"
 access = "task"
 mark = "mark.svg"

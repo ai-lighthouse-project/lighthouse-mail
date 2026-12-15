@@ -1,4 +1,4 @@
-/* The Mail panel: the user's Gmail, Superhuman-style -- splits across the top (each with its unread/total over the
+/* The Mail panel: the user's Gmail, keyboard-first -- splits across the top (each with its unread/total over the
 whole inbox), the folders beside (and, with two accounts or more, "All inboxes" and each account above them; the
 inbox's, Spam's and each label's unread as Gmail counts them), the list or the open thread, the sender beside that;
 keyboard-first, with a command palette (⌘K). AI is shown with Lighthouse's own mark (galaxia.svg). What a message says is drawn as DOM nodes
@@ -431,7 +431,7 @@ pictures blocked until "Show images") on the panel's own background, its colours
   function emptyWords() {
     return { starred: "No starred mail.", snoozed: "Nothing snoozed. Press H on a thread to bring it back later.",
       reminders: "No reminders. When you send, pick “Remind me” to get a thread back if no one replies.",
-      sent: "Nothing sent yet.", drafts: "No drafts.", done: "Nothing marked done yet.", spam: "No spam. Nice.",
+      sent: "Nothing sent yet.", drafts: "No drafts.", done: "Nothing marked done yet.", spam: "No spam.",
       trash: "Trash is empty." }[S.view] || (S.view.startsWith("search:") ? "No mail matches." : "Nothing here.");
   }
   function selBar() {
@@ -687,7 +687,7 @@ pictures blocked until "Show images") on the panel's own background, its colours
     TH = frameTheme();
     const t = S.thread.thread;
     const acts = el("div", { class: "t-actions" },
-      el("button", { type: "button", class: "t-send", "aria-label": "Send to agent", title: "Send this thread to an agent, with what it should do", onclick: (e) => sendThread(e.currentTarget) },
+      el("button", { type: "button", class: "t-send", "aria-label": "Send to agent", title: "Send this thread to an agent", onclick: (e) => sendThread(e.currentTarget) },
         icon("toAgent"), el("span", {}, "Send to agent")),
       t.trash ? tBtn("undo", "Restore (#)", () => act("untrash", [t.id])) : t.spam ? tBtn("inbox", "Not spam (!)", () => act("not_spam", [t.id]))
         : t.snoozed ? tBtn("inbox", "Unsnooze (Shift+H)", () => act("unsnooze", [t.id]))
@@ -1025,7 +1025,7 @@ pictures blocked until "Show images") on the panel's own background, its colours
     const imgs = imagesShown(m);
     const out = [];
     if (m.remote_images && !imgs) {
-      out.push(el("div", { class: "imgs-note" }, "Pictures from the web are hidden in this message.",
+      out.push(el("div", { class: "imgs-note" }, "Pictures from the web are hidden.",
         el("button", { type: "button", onclick: () => { S.shownImages.add(m.id); drawThread(); } }, "Show images"),
         el("button", { type: "button", onclick: async () => { await post("images", { sender: m.from.address, always: true }).catch(() => {}); S.imagesFrom.add(m.from.address.toLowerCase()); drawThread(); } },
           `Always from ${nameOf(m.from)}`)));
@@ -1093,7 +1093,7 @@ pictures blocked until "Show images") on the panel's own background, its colours
     const pdf = a.mime === "application/pdf";
     const close = () => { box.hidden = true; box.replaceChildren(); };
     const inner = img ? el("img", { src: attUrl(m, a), alt: a.name }) : pdf ? el("iframe", { src: attUrl(m, a), title: a.name })
-      : el("div", { style: "color:#eee" }, "No preview for this file. Download it to open it.");
+      : el("div", { style: "color:#eee" }, "No preview. Download it to open.");
     box.replaceChildren(el("div", { class: "v-bar" }, el("span", { class: "nm" }, a.name),
       el("a", { class: "icon-btn", href: attUrl(m, a, true), download: a.name, "aria-label": "Download", title: "Download" }, icon("down")),
       el("button", { type: "button", class: "icon-btn", "aria-label": "Close (Esc)", onclick: close }, icon("x"))), el("div", { class: "v-in", onclick: (e) => { if (e.target === e.currentTarget) close(); } }, inner));
@@ -1128,7 +1128,7 @@ pictures blocked until "Show images") on the panel's own background, its colours
     drawThread();
   }
 
-  // the sender, beside the thread (Superhuman's contact panel)
+  // the sender, beside the thread (a contact panel)
   let sideAsk = 0;
   async function drawSide() {
     const box = $("side");
@@ -1158,7 +1158,7 @@ pictures blocked until "Show images") on the panel's own background, its colours
   async function toggleVip(address, on) {
     const vips = new Set(S.settings.vips || []);
     if (on) vips.add(address); else vips.delete(address);
-    try { const got = await post("settings", { vips: [...vips] }); S.settings = got.settings; drawSide(); toast(on ? "Added to VIPs: you'll be notified of their mail." : "Removed from VIPs."); } catch (e) { toast(why(e)); }
+    try { const got = await post("settings", { vips: [...vips] }); S.settings = got.settings; drawSide(); toast(on ? "Added to VIPs." : "Removed from VIPs."); } catch (e) { toast(why(e)); }
   }
 
   // what is open, said to the backend: told to the attached agents once it stays open 2 s
@@ -2218,8 +2218,8 @@ pictures blocked until "Show images") on the panel's own background, its colours
     if (S.setup && !S.setup.google_ready) err.textContent = "Google's sign-in libraries aren't installed for Mail. Reinstall the app from Lighthouse's Apps page.";
     const other = el("details", { class: "other-client" }, el("summary", {}, "Use a different OAuth client"), drop);
     const title = re ? `Sign in to ${re.address || "Google"} again` : adding ? "Add a Google account" : "Connect Gmail";
-    const lead = re ? `The sign-in for ${re.address || "this account"} expired or was turned off. Sign in again, choosing that account on Google's page, to keep its mail in sync.`
-      : adding ? "Sign in with another Google account. Mail uses the OAuth client you set up before, so this takes a moment. Choose the account on Google's page."
+    const lead = re ? `The sign-in for ${re.address || "this account"} expired or was turned off. Sign in again, choosing that account on Google's page.`
+      : adding ? "Sign in with another Google account: choose it on Google's page."
         : "Mail uses your own Google Cloud OAuth client, so your mail goes straight from Google to this computer. Setting it up takes about five minutes.";
     return el("div", { class: "scr" },
       el("div", { style: "display:flex;align-items:center;gap:8px" }, S.accounts.length ? iconBtn("back", "Back (Esc)", () => showSettings("accounts")) : "", el("h2", {}, title)),
@@ -2265,7 +2265,7 @@ pictures blocked until "Show images") on the panel's own background, its colours
   const OLDER = [["off", "Off"], ["week", "Last week"], ["2weeks", "Last 2 weeks"], ["month", "Last month"], ["all", "Everything in the inbox"]];
   function olderRow(s, setRow, sel, save) {
     return el("div", { class: "older" },
-      setRow("Also sort older mail", "New mail is always sorted. This sorts the inbox from before too, a batch at a time: one AI request per 25 conversations.",
+      setRow("Also sort older mail", "New mail is always sorted. This sorts older inbox mail too: one AI request per 25 conversations.",
         sel(s.sort_older || "off", OLDER, (v) => save({ sort_older: v }), "Also sort older mail")),
       olderLine());
   }
@@ -2299,7 +2299,7 @@ pictures blocked until "Show images") on the panel's own background, its colours
     const kind = el("select", { "aria-label": "Takes mail by" }, el("option", { value: "sender" }, "Sender"), el("option", { value: "domain" }, "Domain"), el("option", { value: "query" }, "Gmail search"));
     const value = el("input", { type: "text", placeholder: "maya@example.com · example.com · from:(a OR b)", "aria-label": "Which mail" });
     const splits = el("div", { class: "card", id: "set-splits" }, el("h3", {}, "Splits"),
-      el("p", { class: "d", style: "color:var(--muted);font-size:12px" }, "Your inbox, split into tabs. New mail is sorted by AI (or by Gmail's categories when AI sorting is off); your own splits come first."),
+      el("p", { class: "d", style: "color:var(--muted);font-size:12px" }, "Your inbox in tabs. New mail is sorted by AI (by Gmail's categories when AI sorting is off); your own splits come first."),
       el("div", { class: "split-list" }, builtIn.map((x) => el("div", { class: "split-item" }, el("span", {}, x.name), el("span", { class: "k" }, "built in"))),
         mine.map((x, i) => el("div", { class: "split-item" }, el("span", {}, x.name), el("span", { class: "k" }, `${{ sender: "from", domain: "domain", query: "search" }[x.kind]}: ${x.value}`), el("span", { class: "grow" }),
           el("button", { type: "button", class: "btn quiet", "aria-label": `Remove the split ${x.name}`, onclick: () => save({ splits: mine.filter((_, k) => k !== i) }) }, "Remove")))),
@@ -2311,7 +2311,7 @@ pictures blocked until "Show images") on the panel's own background, its colours
     const ai = s.ai || {};
     const aiRowSet = (k, label, desc) => setRow(label, desc, sw(ai[k], label, () => save({ ai: { [k]: !ai[k] } })));
     const aiCard = el("div", { class: "card" }, el("h3", { class: "with-mark" }, gx(18), "AI"),
-      el("p", { class: "d", style: "color:var(--muted);font-size:12px" }, "Mail's own agent does this work, in batches, a few minutes apart. It drafts; it never sends."),
+      el("p", { class: "d", style: "color:var(--muted);font-size:12px" }, "Mail's own agent does this in batches, a few minutes apart. It drafts; it never sends."),
       aiRowSet("labels", "Sort into splits and mark", "Important, Other, News, Notifications; Needs reply, Waiting, Meeting, FYI"),
       olderRow(s, setRow, sel, save),
       aiRowSet("summaries", "Summaries", "A one-line summary above each thread"),
@@ -2357,7 +2357,7 @@ pictures blocked until "Show images") on the panel's own background, its colours
     const rows = S.accounts.map((a) => {
       const nameIn = el("input", { type: "text", class: "acct-name", value: a.label || "", placeholder: a.address || "Name", "aria-label": `Name for ${a.address}`, maxlength: "40" });
       nameIn.addEventListener("change", () => acctPost("account/update", { account: a.key, name: nameIn.value }, "Saved."));
-      const sig = el("textarea", { class: "sig-box", "aria-label": `Signature for ${a.address}`, placeholder: `Signature for ${a.address}, added to what you send from it` }, a.signature || "");
+      const sig = el("textarea", { class: "sig-box", "aria-label": `Signature for ${a.address}`, placeholder: `Signature for ${a.address}` }, a.signature || "");
       sig.addEventListener("change", () => acctPost("account/update", { account: a.key, signature: sig.value }, "Signature saved."));
       const swatches = el("div", { class: "swatches", role: "radiogroup", "aria-label": `Colour of ${shown(a)}` }, COLORS.map(([c, n]) =>
         el("button", { type: "button", role: "radio", class: "swatch", style: `--c:${c}`, "aria-checked": String((a.color || "").toLowerCase() === c), "aria-label": n, title: n,
