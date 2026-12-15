@@ -1,9 +1,9 @@
 /* The Mail panel: the user's Gmail, Superhuman-style -- splits across the top (each with its unread/total over the
 whole inbox), the folders beside (and, with two accounts or more, "All inboxes" and each account above them; the
 inbox's, Spam's and each label's unread as Gmail counts them), the list or the open thread, the sender beside that;
-keyboard-first, with a command palette (⌘K). AI is shown with Galaxia's own mark (galaxia.svg). What a message says is drawn as DOM nodes
+keyboard-first, with a command palette (⌘K). AI is shown with Lighthouse's own mark (galaxia.svg). What a message says is drawn as DOM nodes
 from its text, never as HTML; a message's HTML is drawn in a sandboxed frame (srcdoc, no scripts, a strict CSP, remote
-pictures blocked until "Show images") on the panel's own background, its colours made to fit the theme (adapt). Links open through Galaxia (galaxia.ui.link). It reaches its backend
+pictures blocked until "Show images") on the panel's own background, its colours made to fit the theme (adapt). Links open through Lighthouse (galaxia.ui.link). It reaches its backend
 (galaxia_mail/backend.py) with galaxia.request, and is told what changed with galaxia.ui.onMessage. */
 (async function () {
   "use strict";
@@ -74,7 +74,7 @@ pictures blocked until "Show images") on the panel's own background, its colours
   function iconBtn(name, label, onclick, extra = {}) {
     return el("button", { type: "button", class: "icon-btn", "aria-label": label, title: label, onclick, ...extra }, icon(name));
   }
-  // Galaxia's mark, wherever AI is shown: its own colours, sized to its line (about 14-16px inline, 18-20px in a header)
+  // Lighthouse's mark, wherever AI is shown: its own colours, sized to its line (about 14-16px inline, 18-20px in a header)
   function gx(size = 15) {
     return el("img", { src: "galaxia.svg", alt: "", class: "gx", width: String(size), height: String(size), draggable: "false", "aria-hidden": "true" });
   }
@@ -1359,7 +1359,7 @@ pictures blocked until "Show images") on the panel's own background, its colours
     const nm = (r) => (r.name && typeof r.name === "object" ? r.name.text : r.name) || "";
     return rows.find((r) => r.channel === S.agent) || rows.find((r) => nm(r) === OWN_NAME) || (rows.length === 1 ? rows[0] : null);
   }
-  // a message to an agent of Mail's group, attached to Mail or not: every agent of its group may use it (Galaxia's
+  // a message to an agent of Mail's group, attached to Mail or not: every agent of its group may use it (Lighthouse's
   // DESIGN.md step 44). A platform that refuses one not attached: it is attached first, and sent again
   async function toAgent(ch, text) {
     try {
@@ -2177,7 +2177,7 @@ pictures blocked until "Show images") on the panel's own background, its colours
   // the sign-in screen: Mail's first account (the OAuth client set up, step by step), another account (the client
   // kept), or an account signed in again (`again`: its key)
   const MANUAL = [
-    ["Make a Google Cloud project", `${CONSOLE}/projectcreate`, "Any name works, such as “Galaxia Mail and Calendar”."],
+    ["Make a Google Cloud project", `${CONSOLE}/projectcreate`, "Any name works, such as “Lighthouse Mail and Calendar”."],
     ["Turn on the Gmail API", `${CONSOLE}/apis/library/gmail.googleapis.com`, "Press Enable. (For Calendar too: the Google Calendar API.)"],
     ["Set up the consent screen", `${CONSOLE}/auth/overview`, "Choose External; then publish the app for your own use, or add your addresses as test users."],
     ["Create an OAuth client", `${CONSOLE}/auth/clients/create`, "Application type: Desktop app. Download its JSON, then paste or drop it below."],
@@ -2189,7 +2189,7 @@ pictures blocked until "Show images") on the panel's own background, its colours
     const adding = !re && kept && S.accounts.length > 0;
     if (!re && !adding && S.setup && S.setup.google) {          // Mail's first account: the setup both apps share
       const box = el("div", { id: "google-setup" });
-      const said = S.setup.sign_error || (!S.setup.google_ready ? "Google's sign-in libraries aren't installed for Mail. Reinstall the app from Galaxia's Apps page." : "");
+      const said = S.setup.sign_error || (!S.setup.google_ready ? "Google's sign-in libraries aren't installed for Mail. Reinstall the app from Lighthouse's Apps page." : "");
       window.GoogleSetup.draw(box, { app: "Mail", google: S.setup.google, signing: S.setup.signing_in, error: said, post,
         signIn: googleSignIn, open: openUrl, openLinks: openUrl, manual: MANUAL,
         lead: "Mail signs in to Google with a client of your own, so your mail goes straight from Google to this computer. You make it once in Google Cloud; Calendar uses it too." });
@@ -2208,14 +2208,14 @@ pictures blocked until "Show images") on the panel's own background, its colours
     const waiting = el("span", { class: "okline", role: "status" }, signing ? "Waiting for Google: finish in the tab that opened." : "");
     const link = (href, text) => el("a", { href, onclick: (e) => { e.preventDefault(); openUrl(href); } }, text);
     const steps = el("ol", { class: "steps" },
-      el("li", {}, el("div", {}, el("b", {}, "Make a Google Cloud project. "), link(`${CONSOLE}/projectcreate`, "New project"), el("div", { class: "s" }, "Any name works, such as “Mail in Galaxia”."))),
+      el("li", {}, el("div", {}, el("b", {}, "Make a Google Cloud project. "), link(`${CONSOLE}/projectcreate`, "New project"), el("div", { class: "s" }, "Any name works, such as “Mail in Lighthouse”."))),
       el("li", {}, el("div", {}, el("b", {}, "Turn on the Gmail API. "), link(`${CONSOLE}/apis/library/gmail.googleapis.com`, "Gmail API"), el("div", { class: "s" }, "Press Enable."))),
       el("li", {}, el("div", {}, el("b", {}, "Set up the consent screen. "), link(`${CONSOLE}/auth/overview`, "Google Auth Platform"),
         el("div", { class: "s" }, "Choose External. Under Audience, add your own address as a test user (and each account you'll add), or publish the app for your own use."))),
       el("li", {}, el("div", {}, el("b", {}, "Create an OAuth client. "), link(`${CONSOLE}/auth/clients/create`, "Create client"),
         el("div", { class: "s" }, "Application type: Desktop app. Then download its JSON."))),
       el("li", {}, el("div", {}, el("b", {}, "Paste the JSON below and sign in. "), el("div", { class: "s" }, "Mail asks only to read, organize, draft and send your mail. Agents never send: only you do. The JSON and your sign-in stay on this computer, readable only by you."))));
-    if (S.setup && !S.setup.google_ready) err.textContent = "Google's sign-in libraries aren't installed for Mail. Reinstall the app from Galaxia's Apps page.";
+    if (S.setup && !S.setup.google_ready) err.textContent = "Google's sign-in libraries aren't installed for Mail. Reinstall the app from Lighthouse's Apps page.";
     const other = el("details", { class: "other-client" }, el("summary", {}, "Use a different OAuth client"), drop);
     const title = re ? `Sign in to ${re.address || "Google"} again` : adding ? "Add a Google account" : "Connect Gmail";
     const lead = re ? `The sign-in for ${re.address || "this account"} expired or was turned off. Sign in again, choosing that account on Google's page, to keep its mail in sync.`
@@ -2595,7 +2595,7 @@ pictures blocked until "Show images") on the panel's own background, its colours
     window.agKit.patch($("compact"), [icon("unread", 15), el("span", { class: "n" }, imp.unread ? `${imp.unread} unread` : "Inbox zero"),
       el("span", { class: "who" }, imp.unread ? `in Important${senders.length ? ` · ${senders.join(", ")}` : ""}` : "Important is clear")]);
   }
-  // the small form pressed (or Enter on it): whole again, as Galaxia's own small forms are
+  // the small form pressed (or Enter on it): whole again, as Lighthouse's own small forms are
   const whole = () => { if (S.mode === "compact") galaxia.ui.setMode("whole").catch(() => {}); };
   $("compact").setAttribute("role", "button");
   $("compact").setAttribute("tabindex", "0");

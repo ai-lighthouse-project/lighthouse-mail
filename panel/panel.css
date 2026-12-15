@@ -501,7 +501,7 @@ a { color: var(--md-link); }
 }
 @media (max-width: 1080px) { .side { display: none !important; } }
 
-/* -- Galaxia's mark, wherever AI is shown (its own colours, never recoloured or cropped) */
+/* -- Lighthouse's mark, wherever AI is shown (its own colours, never recoloured or cropped) */
 .gx { display: inline-block; flex: none; vertical-align: middle; user-select: none; }
 .summary .gx, .agent-draft .hd .gx { margin-top: 1px; }
 .icon-btn.ai .gx { display: block; }

@@ -54,9 +54,9 @@ about = "A message: its id, as mail_read shows it. It opens in its thread."
 form = "search/<query...>"
 about = "A search of the user's mail, in Gmail's search syntax (URL-encoded)."
 
-# (1.17) Its own agent, made by the platform as an instance opens (Galaxia's DESIGN.md step 44), named "Mail": started once
+# (1.17) Its own agent, made by the platform as an instance opens (Lighthouse's DESIGN.md step 44), named "Mail": started once
 # Mail messages it -- its AI's asks. Every agent of the group may use Mail; none is added to it.
-# Mail knows it by agents.list's `own` (Galaxia 1.18); on 1.17, by its name, else as the one agent attached.
+# Mail knows it by agents.list's `own` (Lighthouse 1.18); on 1.17, by its name, else as the one agent attached.
 [[agents]]
 name = "{app}"
 

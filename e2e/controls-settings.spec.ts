@@ -118,7 +118,7 @@ test("Palette: its keys and mouse, Ask AI from it, and every command it lists ru
   await page.keyboard.type("starred");
   await pal.locator(".cmd", { hasText: "Go to Starred" }).click();
   await expect(panel.locator(".list-head h2")).toHaveText("Starred");
-  // a question typed: its last line asks AI (with Galaxia's mark)
+  // a question typed: its last line asks AI (with Lighthouse's mark)
   await focusList(panel);
   await page.keyboard.press(`${mod}+k`);
   await page.keyboard.type("when is my flight");
@@ -180,7 +180,7 @@ test("Search and Ask AI: recent searches, Esc and Down; suggestions, an answer a
   await box.focus();
   await box.press("Escape");
   await expect(panel.locator(".list-head h2")).toHaveText("Important");
-  // Ask AI by its button (Galaxia's mark), a suggestion asked, answered with its sources, a source opened
+  // Ask AI by its button (Lighthouse's mark), a suggestion asked, answered with its sources, a source opened
   const btn = panel.locator("#ask-btn");
   await expect(btn.locator("img.gx")).toHaveAttribute("src", "galaxia.svg");
   await btn.click();

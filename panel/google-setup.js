@@ -1,7 +1,7 @@
 /* The Google setup screen Mail and Calendar share (panel/google-setup.js, the same file in both apps: change both
 together). Before asking the user for anything it uses what is there: the Google client both apps share, else a
 client file found in the downloads ("Use it"), else "Set it up for me" -- the app's own agent making the client in
-the Galaxia Browser, its progress drawn step by step, the user's turns said plainly. Accounts another app signed in
+the Lighthouse Browser, its progress drawn step by step, the user's turns said plainly. Accounts another app signed in
 without this app's access are offered ("Connect <address>"). The pasted JSON stays, folded under "Use another
 client". Drawn with the panel kit's el() into the box the app gives; what it does goes through the app's calls:
 

@@ -68,7 +68,7 @@ if __name__ == "__main__":
 
 
 class OwnAgentTest(HomeBase):
-    """(1.17, Galaxia's DESIGN.md step 44) A new Mail on a real platform, its AI on (the stub in every harness's
+    """(1.17, Lighthouse's DESIGN.md step 44) A new Mail on a real platform, its AI on (the stub in every harness's
     place): its own agent made as it opens -- named "Mail", attached to it -- and Mail's first ask sent to it, no
     other agent started."""
 

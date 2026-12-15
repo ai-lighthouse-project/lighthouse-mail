@@ -23,7 +23,7 @@ with several accounts, or to fix a control that couldn't work).
 | Split tabs (Important, Other, News, Notifications, one's own) | Open that split; its unread/total ("3/25") over the whole inbox, said in words to screen readers | list, mail, cnt | works; new: unread/total (it was the total of the threads Mail kept) |
 | "+" after the splits | Settings, at Splits, the name field focused | list | works |
 | Search button | Open the search field | set | works |
-| Ask AI button (Galaxia's mark) | Open or close Ask AI (aria-pressed); hidden when Ask AI is off | set | fixed: it stayed when Ask AI was off and only said so in a toast |
+| Ask AI button (Lighthouse's mark) | Open or close Ask AI (aria-pressed); hidden when Ask AI is off | set | fixed: it stayed when Ask AI was off and only said so in a toast |
 | Settings button | Open or close Settings | set, acc | works |
 
 ## Folders and accounts
@@ -82,8 +82,8 @@ with several accounts, or to fix a control that couldn't work).
 | An attachment's preview | The viewer (picture or PDF) | thr | works |
 | The viewer's Close, and Esc | Close it (only it) | thr | fixed: its Close lay under the page's own buttons and couldn't be clicked |
 | Download (attachment, viewer) | The file | thr | works |
-| AI summary (Galaxia's mark) | Shown when the AI said one | thr, real agent | works |
-| Suggested replies (Galaxia's mark) | A reply with that text | thr, real agent | works |
+| AI summary (Lighthouse's mark) | Shown when the AI said one | thr, real agent | works |
+| Suggested replies (Lighthouse's mark) | A reply with that text | thr, real agent | works |
 | Reply box | An inline reply | thr | works |
 | An agent's draft: Send | Sent; the agent told | mail, Python | works |
 | An agent's draft: Edit / Discard | Open it / discard it; the agent told | thr, Python | works |
@@ -105,7 +105,7 @@ with several accounts, or to fix a control that couldn't work).
 | Send later, and "Send now instead" | Pick a time / go back to now | cmp | works |
 | Remind me if no reply | Pick or type days | cmp | fixed: what was typed was ignored, Enter always chose 1 day |
 | Attach, and a file's x | Add / take off a file | cmp | works |
-| Write with AI (Galaxia's mark; Cmd/Ctrl+J) | The AI row; asked, the AI's text in the box | cmp, real agent | works; fixed: the AI's text was lost when the thread was drawn again meanwhile (the inline reply closed) |
+| Write with AI (Lighthouse's mark; Cmd/Ctrl+J) | The AI row; asked, the AI's text in the box | cmp, real agent | works; fixed: the AI's text was lost when the thread was drawn again meanwhile (the inline reply closed) |
 | Shorter, Friendlier, More formal, Fix grammar | The AI rewrites it | cmp, real agent | works |
 | Cancel (while the AI writes) | Stop waiting; the box as it was | cmp | works |
 | Discard draft | Discard it (from Gmail's Drafts too) | cmp, thr | works |
@@ -128,7 +128,7 @@ with several accounts, or to fix a control that couldn't work).
 | A recent search | Run it again | set | works |
 | Palette (Cmd/Ctrl+K): Up/Down, Enter, a click, Esc, Cmd/Ctrl+K, a click beside it | Run / close | set | works |
 | Every command it lists (each run once) | As named | set | works; new: Switch to All inboxes / <account> (with their keys), Restore from Trash, Not spam, Unsnooze, Add an account; Ask AI offered only when it is on |
-| "Ask AI: …" (Galaxia's mark) | Ask it | set | works |
+| "Ask AI: …" (Lighthouse's mark) | Ask it | set | works |
 | Ask AI: its field (Enter, Esc), its suggestions, a source, Close | Ask / close / open the thread | set, mail, real agent | works |
 
 ## Settings

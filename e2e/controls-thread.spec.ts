@@ -147,7 +147,7 @@ test("Thread: pictures, quoted text, the sender beside it, and the reply box wit
 
 test("Thread: the AI's summary and suggested replies, and an agent's draft edited or discarded", async ({ page }) => {
   const { panel, instance } = await opened(page, { undo_seconds: 0 });
-  // the app's agent sorts a thread (its tool, as the agent answers): a summary with Galaxia's mark, replies to pick
+  // the app's agent sorts a thread (its tool, as the agent answers): a summary with Lighthouse's mark, replies to pick
   await tool(page, instance, "triage", { threads: [{ id: "t-coffee", split: "important", marks: ["needs_reply"],
     summary: "Sam is in town Tue-Thu and asks for coffee", replies: ["Tuesday at 9 works!", "Can we do Thursday?"] }] });
   const row = panel.locator("#list .row", { hasText: "Coffee next week?" });

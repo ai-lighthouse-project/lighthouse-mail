@@ -2,8 +2,8 @@
 sample mailbox (providers/sample.py) -- sync and splits, the lists and threads the panel reads, the user's actions and
 their undo, snooze and reminders on the tick, undo send and send later, the agents' tools, the app's own agent's flows
 (triage, write, ask, follow-up) with what the user and the drafting agent are told, new mail told and notified, and the
-settings; and (Galaxia's apps protocol 1.19) its own work as jobs -- triage and follow-ups each on an agent of its own,
-closed once its turn is over (JobsTest). The other tests run Mail as on a Galaxia that runs no jobs (before 1.19): its
+settings; and (Lighthouse's apps protocol 1.19) its own work as jobs -- triage and follow-ups each on an agent of its own,
+closed once its turn is over (JobsTest). The other tests run Mail as on a Lighthouse that runs no jobs (before 1.19): its
 own work sent to its agent. The pieces under it (mime.py, clean.py, the time words) are tested at the end."""
 import json
 import os
@@ -26,7 +26,7 @@ FOLDER = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 class Base(unittest.TestCase):
-    """The backend on a fake Galaxia, an instance open with a panel, the sample mailbox synced; agent c1 attached."""
+    """The backend on a fake Lighthouse, an instance open with a panel, the sample mailbox synced; agent c1 attached."""
 
     agent_env = None
     jobs = False
@@ -390,7 +390,7 @@ class DraftFlowTest(Base):
 
 
 class OwnAgentTest(Base):
-    """Mail's own agent. The instance with no agent attached to it here (Base's c1 detached): since Galaxia's step 44
+    """Mail's own agent. The instance with no agent attached to it here (Base's c1 detached): since Lighthouse's step 44
     only an app's own agents are attached, and one lone attached agent is taken for Mail's own."""
 
     def setUp(self):
@@ -433,7 +433,7 @@ class OwnAgentTest(Base):
         return self.ask("POST", "ai/ask", {"question": "When is my flight to Denver?"})
 
     def test_an_instance_from_before_keeps_the_agent_it_started(self):
-        """(Galaxia's step 44) An instance opened before it, its agent kept in the setting "agent": that agent asked
+        """(Lighthouse's step 44) An instance opened before it, its agent kept in the setting "agent": that agent asked
         still, none started, the one named "Mail" another instance's or none."""
         self.fake.attach(self.inst, "c1")
         self.app.store.set_setting("agent", {"instance": self.inst.id, "gatherer": self.inst.gatherer, "channel": "c1"})
@@ -443,7 +443,7 @@ class OwnAgentTest(Base):
         self.assertEqual(self.ask("GET", "state")["agent"], "c1")   # (the panel's "Send to agent" lists it first)
 
     def older_galaxia(self):
-        """A Galaxia before 1.18: its agents.list says no `own`."""
+        """A Lighthouse before 1.18: its agents.list says no `own`."""
         listed = self.fake.platform._agents_list
         self.fake.platform._agents_list = lambda inst, args, incoming: [
             {k: v for k, v in r.items() if k != "own"} for r in listed(inst, args, incoming)]
@@ -492,7 +492,7 @@ class OwnAgentTest(Base):
 
     def test_an_agent_not_its_own_is_never_taken_for_it_whatever_its_name(self):
         """(1.18) The instance's one attached agent, named "Mail" but not its own (attached by an app's agents.attach
-        before Galaxia's step 44): never sent to; Mail's own started."""
+        before Lighthouse's step 44): never sent to; Mail's own started."""
         self.fake.platform.states["c1"] = {"name": "Mail"}
         self.fake.attach(self.inst, "c1")
         self.ask_ai()
@@ -607,7 +607,7 @@ class OwnAgentTest(Base):
 
 
 class JobsTest(Base):
-    """(Galaxia's apps protocol 1.19) Mail's own work as jobs: a triage batch, a follow-up to draft -- each on a new agent
+    """(Lighthouse's apps protocol 1.19) Mail's own work as jobs: a triage batch, a follow-up to draft -- each on a new agent
     of the instance's own (here.agents.job), its turn waited for, then closed; nothing sent to Mail's agent. Mail's own
     agent is never a job's. c1 attached, not Mail's own."""
 

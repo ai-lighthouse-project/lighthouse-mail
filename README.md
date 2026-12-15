@@ -3,7 +3,7 @@
 Your Gmail beside your agents, used in the style of Superhuman: a split inbox, keyboard-first, with AI done by the
 app's own agent. Every agent of its group can read, search, label and draft mail. Only you send it.
 
-An app of [Galaxia](https://github.com/galaxia-hq/Galaxia) (`app.toml`: what it is, its tools, what it may do). Its
+An app of [Lighthouse](https://github.com/ai-lighthouse-project/lighthouse) (`app.toml`: what it is, its tools, what it may do). Its
 backend is the Python package `galaxia_mail` (`python -m galaxia_mail.backend`), its panel `panel/` (plain
 JavaScript, HTML and CSS).
 
@@ -43,7 +43,7 @@ JavaScript, HTML and CSS).
 - **Sorting and follow-ups run as jobs:** new threads are sorted in batches, a few minutes apart, each batch on a new
   agent of Mail's own ("Mail · sorting") that closes once it's done; a follow-up draft the same way ("Mail ·
   follow-up"). So they never wait behind what you're asking Mail's agent, nor fill its context. A batch it left
-  unsorted is asked again at once. On a Galaxia older than its apps protocol 1.19 they go to Mail's agent, as
+  unsorted is asked again at once. On a Lighthouse older than its apps protocol 1.19 they go to Mail's agent, as
   before.
 
 ## Agents
@@ -69,10 +69,10 @@ The setup screen first uses what is there:
 
 - **A client both apps share already:** "Sign in with Google".
 - **A Google client file in your downloads** (Google names it `client_secret_….json`; any name works, as long as it
-  is a Desktop app client): "Use it" keeps it and opens Google's sign-in. Mail looks in the Galaxia Browser's
+  is a Desktop app client): "Use it" keeps it and opens Google's sign-in. Mail looks in the Lighthouse Browser's
   downloads and in `~/Downloads`, reading only small `.json` files there. It deletes the Browser's copy once it is
   kept, and never changes anything in your own Downloads.
-- **Otherwise, "Set it up for me":** Mail's agent makes the client in the Galaxia Browser of its task. It creates a
+- **Otherwise, "Set it up for me":** Mail's agent makes the client in the Lighthouse Browser of its task. It creates a
   new Google Cloud project, turns on the Gmail and Calendar APIs, sets up the consent screen and publishes it, then
   creates a Desktop app client and downloads it. The screen shows each step, and says when it's your turn: log in to
   Google, then tick "I agree". If Google won't publish the app, the screen asks for your addresses to add as test
@@ -85,7 +85,7 @@ An account signed in from Calendar shows up in Mail by itself. One Calendar sign
 shows as "Connect <address>": one click, and Google adds Mail's access. To add another account, open Settings →
 Accounts → Add an account.
 
-**Where it's kept:** the shared sign-in is in the Galaxia home, in `google/`, a folder readable by you only:
+**Where it's kept:** the shared sign-in is in the Lighthouse home, in `google/`, a folder readable by you only:
 
 - `client.json`: the client.
 - `apps.json`: each app's scopes.
@@ -120,20 +120,20 @@ when an account is first synced), then only what changes. Its numbers are your w
 
 ## Install
 
-From Galaxia's Apps page, or:
+From Lighthouse's Apps page, or:
 
 ```sh
-galaxia apps install https://github.com/galaxia-hq/galaxia-mail
+lighthouse apps install https://github.com/ai-lighthouse-project/lighthouse-mail
 ```
 
 ## Develop
 
-A venv with Galaxia and this app installed (Python 3.11 or newer), and the browser tests' Node packages (Node 22,
+A venv with Lighthouse and this app installed (Python 3.11 or newer), and the browser tests' Node packages (Node 22,
 pnpm through corepack):
 
 ```sh
 python3 -m venv .venv && . .venv/bin/activate
-pip install "galaxia @ git+https://github.com/galaxia-hq/Galaxia"   # or: pip install -e ../Galaxia
+pip install "galaxia @ git+https://github.com/ai-lighthouse-project/lighthouse"   # or: pip install -e ../Lighthouse
 pip install -e .
 corepack pnpm install --frozen-lockfile
 corepack pnpm exec playwright install chromium firefox webkit
@@ -163,9 +163,9 @@ of the panel, where it is, what it does and which test covers it: `CONTROLS.md`.
 
 ## CI
 
-`.github/workflows/tests.yml` runs all of these on each pull request and push to `main`. Galaxia's repository is
-private, so CI checks it out with a deploy key: add a read-only deploy key to galaxia-hq/Galaxia, and its private key
+`.github/workflows/tests.yml` runs all of these on each pull request and push to `main`. Lighthouse's repository is
+private, so CI checks it out with a deploy key: add a read-only deploy key to ai-lighthouse-project/lighthouse, and its private key
 here as the Actions secret `GALAXIA_DEPLOY_KEY`. With the secret missing, a run says so in a notice and runs no tests.
 When the browser tests fail, the run keeps their traces and HTML report for 14 days as its artifact `playwright`:
-`gh run download <run id> -R galaxia-hq/galaxia-mail -n playwright`, then `pnpm exec playwright show-trace
+`gh run download <run id> -R ai-lighthouse-project/lighthouse-mail -n playwright`, then `pnpm exec playwright show-trace
 test-results/<test>/trace.zip` or `pnpm exec playwright show-report playwright-report`.

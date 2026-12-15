@@ -154,7 +154,7 @@ class SignIn:
         kept = kept_of(creds, self.client)
         kept["scopes"] = granted(self.flow, self.scopes)
         self._finish(kept, "")
-        return True, "You can close this tab and go back to Galaxia."
+        return True, "You can close this tab and go back to Lighthouse."
 
     def _finish(self, kept: Optional[dict], error: str) -> None:
         if self.finished:

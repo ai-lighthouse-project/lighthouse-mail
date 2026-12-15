@@ -31,13 +31,13 @@ attached to it. (Mail from before accounts -- one mailbox -- becomes the first a
                       each later one); kept in the setting "agent", and one kept that is gone (attached to no instance:
                       discarded) never sent to. Sent "(Mail · ...)" messages: a draft to write in the user's voice
                       (mail_write); a question about the inbox (mail_answer) -- what the user asks of it
-    jobs              Mail's own work, each on a new agent of its own that closes once its turn is over (Galaxia's
+    jobs              Mail's own work, each on a new agent of its own that closes once its turn is over (Lighthouse's
                       apps protocol 1.19: here.agents.job), so it never waits behind the user's conversation with
                       Mail's agent nor fills its context: a batch of new threads to sort (mail_triage: split, marks,
                       a one-line summary, suggested replies), at most every TRIAGE_EVERY seconds, one at a time --
                       its threads left unsorted when it ends asked again at once; a follow-up to draft (mail_draft).
                       A job's agent is the instance's own too: Mail's agent is found and kept before one starts, and
-                      a job's never taken for it (the setting "job_agents"). A Galaxia that serves no agents.close
+                      a job's never taken for it (the setting "job_agents"). A Lighthouse that serves no agents.close
                       (before 1.19): sent to Mail's agent, as before
 
 Mail never sends on an agent's behalf: only the user's Send in the panel sends.
@@ -96,7 +96,7 @@ SEND_RETRY, SEND_TRIES = 60.0, 30
 JOB_TIMEOUT = 900.0            # seconds a job may run (triage, a follow-up) before it's closed all the same
 JOB_NAMES = {"triage": "Mail · sorting", "followup": "Mail · follow-up"}     # each job's agent, as the list shows it
 JOBS_KEPT = 200                # the job agents remembered (the setting "job_agents"): never taken for Mail's own
-try:                           # (a galaxia_app of before Galaxia's apps protocol 1.19 has no agents.job)
+try:                           # (a galaxia_app of before Lighthouse's apps protocol 1.19 has no agents.job)
     from galaxia_app.parts import HereAgentsOwn as _Agents
     SDK_JOBS = hasattr(_Agents, "job")
 except ImportError:            # pragma: no cover
@@ -469,7 +469,7 @@ class Mail:
         self._threads: List[threading.Thread] = []
         self.agent_error = ""
         self.held_asks: List[dict] = []
-        self.jobs: Optional[bool] = None                  # its own work as jobs (None: where Galaxia serves them)
+        self.jobs: Optional[bool] = None                  # its own work as jobs (None: where Lighthouse serves them)
         self._jobs_running: Dict[str, threading.Thread] = {}     # each job running, by its key ("triage", ...)
         self.shared: Optional[Shared] = None              # (Google) the sign-in shared with the other apps
         self.auto: Optional[AutoSetup] = None             # ... "Set it up for me"
@@ -2703,8 +2703,8 @@ class Mail:
     def _own(self) -> Optional[Tuple[Here, str]]:
         """The agent the platform made with an instance ([[agents]], attached to it): (1.18) the one agents.list says
         is its own (`own`) -- an instance whose rows say `own` and none true has none, whatever their names; on an older
-        Galaxia (1.17), which says no `own`, the one named AGENT_NAME, else -- renamed by the user -- an instance's one
-        attached agent (since Galaxia's step 44 an app's own agents alone are attached). Kept as Mail's from now on
+        Lighthouse (1.17), which says no `own`, the one named AGENT_NAME, else -- renamed by the user -- an instance's one
+        attached agent (since Lighthouse's step 44 an app's own agents alone are attached). Kept as Mail's from now on
         -> it and its instance; None: no instance has one."""
         listed = []
         for i in self.instances():
@@ -2754,7 +2754,7 @@ class Mail:
             if inst is None:
                 self.agent_error = "Open the Mail panel so its AI can start."
                 return False
-            # (an instance with no agent of its own: one opened before Galaxia's step 44, 1.17's [[agents]])
+            # (an instance with no agent of its own: one opened before Lighthouse's step 44, 1.17's [[agents]])
             ch = inst.agents.start(text, name=AGENT_NAME, **(said or {}))    # (1.16) its first message Mail's too
             self.store.set_setting("agent", {"instance": inst.instance.id, "gatherer": inst.instance.gatherer,
                                              "channel": ch})
@@ -2769,8 +2769,8 @@ class Mail:
             return False
 
     def _use_jobs(self) -> bool:
-        """Whether Mail's own work runs as jobs (module doc): as `jobs` says (its tests), else where Galaxia serves
-        agents.close and the library has agents.job (Galaxia's apps protocol 1.19)."""
+        """Whether Mail's own work runs as jobs (module doc): as `jobs` says (its tests), else where Lighthouse serves
+        agents.close and the library has agents.job (Lighthouse's apps protocol 1.19)."""
         if self.jobs is not None:
             return self.jobs
         return SDK_JOBS and bool(self.galaxia.has("agents.close"))
@@ -2779,7 +2779,7 @@ class Mail:
              instance: Optional[Here] = None) -> bool:
         """`text` run as a job (module doc): a new agent of the instance's own started with it, in a thread of its own,
         closed once its turn is over -- `ended(got)` then, with how it ended (agents.job's {channel, ended, status}).
-        Where Galaxia runs no jobs, sent to Mail's agent (`_tell_agent`). -> whether it started; not if a job of the
+        Where Lighthouse runs no jobs, sent to Mail's agent (`_tell_agent`). -> whether it started; not if a job of the
         same `key` is running still, or there's no instance to run it in."""
         if not self._use_jobs():
             return self._tell_agent(text, said, key, instance)

@@ -1,4 +1,4 @@
-"""The Google sign-in Mail and Calendar share, kept in the Galaxia home -- `<home>/google/`, its folders 0700 -- so one
+"""The Google sign-in Mail and Calendar share, kept in the Lighthouse home -- `<home>/google/`, its folders 0700 -- so one
 OAuth client and one consent connect an account in every app that uses Google. This file is the same in both apps
 (galaxia_mail/google_home.py, galaxia_calendar/google_home.py): change them together.
 
@@ -21,8 +21,8 @@ it; the token is revoked at Google and the file deleted only when no app uses it
 What an app kept before (its own credentials.json) moves in on its first start (`take_over`).
 
 Finding a client without asking for one (`found_clients`): a Desktop app client's JSON among the Browser app's
-downloads (a Galaxia folder: the file is deleted once it is kept) and in the user's Downloads (only read; never
-changed). "Set it up for me" (`AutoSetup`): the app's own agent makes the client in the Galaxia Browser, following
+downloads (a Lighthouse folder: the file is deleted once it is kept) and in the user's Downloads (only read; never
+changed). "Set it up for me" (`AutoSetup`): the app's own agent makes the client in the Lighthouse Browser, following
 google_setup.md; the client's file is picked up from the downloads as it lands, never read by the agent.
 
 Secrets (the client's secret, refresh tokens) stay in these files: never in what the panel, an agent or a log is
@@ -439,7 +439,7 @@ class Shared:
     # -- a client found in the downloads
 
     def download_places(self) -> List[Tuple[str, str, bool]]:
-        """Where a client's file may be downloaded: (as the panel names it, the folder, whether Galaxia owns it) --
+        """Where a client's file may be downloaded: (as the panel names it, the folder, whether Lighthouse owns it) --
         the Browser app's downloads (its data folder), then the user's own Downloads."""
         user = os.environ.get(DOWNLOADS_ENV) or os.path.join(os.path.expanduser("~"), "Downloads")
         return [("Browser", os.path.join(self.home, "apps", "browser", "data", "downloads"), True),
@@ -511,7 +511,7 @@ RECIPE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "google_setup.
 
 
 class AutoSetup:
-    """The app's own agent making the OAuth client in the Galaxia Browser (google_setup.md), its progress reported
+    """The app's own agent making the OAuth client in the Lighthouse Browser (google_setup.md), its progress reported
     step by step through the app's `setup` tool and shown on the setup screen; the client's file taken from the
     downloads as it lands. `ask(text, kind_fields)` sends the agent a message (-> whether it went), `stop()` stops
     its turn, `changed()` tells the panels."""
