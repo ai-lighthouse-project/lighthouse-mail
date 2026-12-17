@@ -4,9 +4,9 @@
 // a split added and removed, Back and Esc; the palette's keys, its mouse, its "Ask AI" line and every command it lists
 // run once; search with its recent searches, Esc and Down; Ask AI's button, its suggestions, an answer with its sources
 // (the app's agent answering with its tool), its close; and Mail minimized to its small form and back.
-import { expect, modKey, test } from "./galaxia/test";
+import { expect, modKey, test } from "./lighthouse/test";
 import { appGet, asked, focusList, opened, tool } from "./mail";
-import { sidebarRows } from "./galaxia/sidebar";
+import { sidebarRows } from "./lighthouse/sidebar";
 
 
 test("Settings: every switch and choice kept, VIPs, splits, Back and Esc", async ({ page }) => {
@@ -182,7 +182,7 @@ test("Search and Ask AI: recent searches, Esc and Down; suggestions, an answer a
   await expect(panel.locator(".list-head h2")).toHaveText("Important");
   // Ask AI by its button (Lighthouse's mark), a suggestion asked, answered with its sources, a source opened
   const btn = panel.locator("#ask-btn");
-  await expect(btn.locator("img.gx")).toHaveAttribute("src", "galaxia.svg");
+  await expect(btn.locator("img.gx")).toHaveAttribute("src", "lighthouse.svg");
   await btn.click();
   await expect(btn).toHaveAttribute("aria-pressed", "true");
   const pane = panel.locator("#askpane");

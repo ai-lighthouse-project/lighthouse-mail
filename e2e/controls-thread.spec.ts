@@ -6,8 +6,8 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { expect, holdCalls, Refusal, test } from "./galaxia/test";
-import { GATHERER } from "./galaxia/home";
+import { expect, holdCalls, Refusal, test } from "./lighthouse/test";
+import { GATHERER } from "./lighthouse/home";
 import { appGet, focusList, opened, tool } from "./mail";
 
 
@@ -152,7 +152,7 @@ test("Thread: the AI's summary and suggested replies, and an agent's draft edite
     summary: "Sam is in town Tue-Thu and asks for coffee", replies: ["Tuesday at 9 works!", "Can we do Thursday?"] }] });
   const row = panel.locator("#list .row", { hasText: "Coffee next week?" });
   await expect(row.locator(".snip.ai")).toHaveText("Sam is in town Tue-Thu and asks for coffee");
-  await expect(row.locator(".snip.ai img.gx")).toHaveAttribute("src", "galaxia.svg");
+  await expect(row.locator(".snip.ai img.gx")).toHaveAttribute("src", "lighthouse.svg");
   await expect(row.locator(".chip.mark")).toHaveText("Needs reply");
   await row.click();
   await expect(panel.locator(".summary")).toContainText("Sam is in town Tue-Thu and asks for coffee");

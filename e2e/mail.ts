@@ -2,9 +2,9 @@
 // the same two accounts, work and personal), its routes asked as the panel asks them, and the app's tools called as an
 // agent calls them (the app's own agent is held: playwright.config.ts).
 import type { FrameLocator, Page } from "@playwright/test";
-import { expect } from "./galaxia/test";
-import { GATHERER, open } from "./galaxia/home";
-import { appPost, kitLoaded, openApp } from "./galaxia/app-panels";
+import { expect } from "./lighthouse/test";
+import { GATHERER, open } from "./lighthouse/home";
+import { appPost, kitLoaded, openApp } from "./lighthouse/app-panels";
 
 export { appPost };
 

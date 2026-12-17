@@ -1,8 +1,8 @@
 # The user's Gmail beside their agents: a split inbox, keyboard-first, with AI done by the app's own agent (sorting new
 # mail, one-line summaries, suggested replies, writing in the user's voice, answering questions about the inbox) and
 # tools for any agent attached to it: read, search, draft and label. Agents never send mail: only the user's Send in the
-# panel sends. (galaxia_mail/backend.py, a plain program written with
-# galaxia_app: a Python package, its dependencies Google's sign-in libraries in pyproject.toml.) Any number of Google
+# panel sends. (lighthouse_mail/backend.py, a plain program written with
+# lighthouse_app: a Python package, its dependencies Google's sign-in libraries in pyproject.toml.) Any number of Google
 # accounts, in one unified inbox or one at a time; they serve every gatherer; each gatherer has one instance, and its
 # agents use it when they work with it (access "task").
 name = "mail"
@@ -12,7 +12,7 @@ description = "your Gmail, keyboard-first; agents sort, summarize and draft for 
 instances = "one"
 access = "task"
 mark = "mark.svg"
-galaxia = "1.17"
+lighthouse = "1.31"
 instructions = """Mail is the user's own Gmail, shown in the platform's Mail panel. Read it with mail_read: with no
 `thread`, what the user has open in the panel, their inbox by split (Important, Other, News, Notifications and their
 own) and the drafts waiting for them; with `thread` (a thread's id, a message's id, or "open": what the user has open
@@ -61,7 +61,7 @@ about = "A search of the user's mail, in Gmail's search syntax (URL-encoded)."
 name = "{app}"
 
 [backend]
-command = ["python", "-m", "galaxia_mail.backend"]
+command = ["python", "-m", "lighthouse_mail.backend"]
 
 [panel]
 entry = "panel/index.html"

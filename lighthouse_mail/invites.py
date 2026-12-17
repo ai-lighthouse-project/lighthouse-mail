@@ -6,7 +6,7 @@ import re
 from html.parser import HTMLParser
 from urllib.parse import parse_qs, quote, urlsplit
 
-from galaxia_mail.providers.google import credentials
+from lighthouse_mail.providers.google import credentials
 
 CALENDAR_SCOPE = "https://www.googleapis.com/auth/calendar"
 CALENDAR_API = "https://www.googleapis.com/calendar/v3"

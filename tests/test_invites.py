@@ -3,7 +3,7 @@
 import unittest
 from unittest.mock import Mock, patch
 
-from galaxia_mail import invites, mime
+from lighthouse_mail import invites, mime
 
 from test_shared_signin import CAL, MAIL, ME, SharedSignInTest
 

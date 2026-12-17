@@ -2,7 +2,7 @@
 // folders, Ctrl+digits and the palette; each row's account; each account's labels; the From picker's defaults and a
 // message sent from the other account; and the Accounts settings: a name, a colour, a signature, the default, an
 // account added and removed.
-import { expect, modKey, test } from "./galaxia/test";
+import { expect, modKey, test } from "./lighthouse/test";
 import { appGet, appPost, focusList, opened } from "./mail";
 
 

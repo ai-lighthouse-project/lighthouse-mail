@@ -15,12 +15,12 @@ import urllib.parse
 import urllib.request
 from unittest import mock
 
-from galaxia_app.testing import FakeGalaxia
+from lighthouse_app.testing import FakeLighthouse
 
 from fake_google import ME, FakeGoogle
-from galaxia_mail import backend as be
-from galaxia_mail.providers import google
-from galaxia_mail.providers.sample import Sample
+from lighthouse_mail import backend as be
+from lighthouse_mail.providers import google
+from lighthouse_mail.providers.sample import Sample
 
 FOLDER = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HOME = "jordan.lee@inbox.example"
@@ -64,7 +64,7 @@ class GoogleAccountsTest(Helpers, unittest.TestCase):
         self.g.add_user(HOME, send_as=[ALIAS])
         self.data = tempfile.mkdtemp(prefix="mail-a-")
         self.addCleanup(shutil.rmtree, self.data, True)
-        env = {k: v for k, v in os.environ.items() if k not in (be.AGENT_ENV, "GALAXIA_MAIL_PROVIDER")}
+        env = {k: v for k, v in os.environ.items() if k not in (be.AGENT_ENV, "LIGHTHOUSE_MAIL_PROVIDER")}
         env[google.API_ENV] = self.g.api
         env["OAUTHLIB_INSECURE_TRANSPORT"] = "1"
         patcher = mock.patch.dict(os.environ, env, clear=True)
@@ -80,7 +80,7 @@ class GoogleAccountsTest(Helpers, unittest.TestCase):
 
     def start(self):
         made = []
-        self.fake = FakeGalaxia(lambda gx: made.append(be.setup(gx)), folder=FOLDER, data=self.data, home=self.data)
+        self.fake = FakeLighthouse(lambda gx: made.append(be.setup(gx)), folder=FOLDER, data=self.data, home=self.data)
         self.app = made[0]
         self.app.triage_first = 1e9
         self.app.sync_every = 3600
@@ -266,13 +266,13 @@ class CarriedOverTest(Helpers, unittest.TestCase):
             db.execute("INSERT INTO settings VALUES (?, ?)", (k, json.dumps(v)))
         db.commit()
         db.close()
-        env = {k: v for k, v in os.environ.items() if k not in (be.AGENT_ENV, "GALAXIA_MAIL_PROVIDER")}
+        env = {k: v for k, v in os.environ.items() if k not in (be.AGENT_ENV, "LIGHTHOUSE_MAIL_PROVIDER")}
         env[google.API_ENV] = g.api
         patcher = mock.patch.dict(os.environ, env, clear=True)
         patcher.start()
         self.addCleanup(patcher.stop)
         made = []
-        self.fake = FakeGalaxia(lambda gx: made.append(be.setup(gx)), folder=FOLDER, data=data, home=data)
+        self.fake = FakeLighthouse(lambda gx: made.append(be.setup(gx)), folder=FOLDER, data=data, home=data)
         app = made[0]
         app.sync_every = 3600
         self.addCleanup(self.fake.close)
@@ -300,14 +300,14 @@ class SampleAccountsTest(Helpers, unittest.TestCase):
     def setUp(self):
         self.data = tempfile.mkdtemp(prefix="mail-s-")
         self.addCleanup(shutil.rmtree, self.data, True)
-        env = {k: v for k, v in os.environ.items() if k not in (be.AGENT_ENV, "GALAXIA_MAIL_PROVIDER")}
+        env = {k: v for k, v in os.environ.items() if k not in (be.AGENT_ENV, "LIGHTHOUSE_MAIL_PROVIDER")}
         env[be.AGENT_ENV] = "hold"
         patcher = mock.patch.dict(os.environ, env, clear=True)
         patcher.start()
         self.addCleanup(patcher.stop)
         self.work, self.home = Sample(self.data), Sample(self.data, box="personal")
         made = []
-        self.fake = FakeGalaxia(lambda g: made.append(be.setup(g, [self.work, self.home])), folder=FOLDER,
+        self.fake = FakeLighthouse(lambda g: made.append(be.setup(g, [self.work, self.home])), folder=FOLDER,
                                 data=self.data, home=self.data)
         self.app = made[0]
         self.app.triage_first = 1e9
@@ -367,7 +367,7 @@ class SampleAccountsTest(Helpers, unittest.TestCase):
         self.assertIn("### thread p-dinner (account jordan.lee@inbox.example)", held["text"])
         self.assertIn("### thread t-budget (account jordan@northwind.example)", held["text"])
         self.ask("POST", "settings", {"tell_agents": "all", "vips": ["ana.lee@inbox.example"]})
-        from galaxia_mail.providers.sample import P
+        from lighthouse_mail.providers.sample import P
         self.home.deliver(P["ana"], "Dessert?", "Pie or cake?")
         self.app.sync()
         said = [r["payload"]["text"] for r in self.fake.platform.rows if r["type"] == "context_stream"]

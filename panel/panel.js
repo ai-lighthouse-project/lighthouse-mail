@@ -1,22 +1,22 @@
 /* The Mail panel: the user's Gmail, keyboard-first -- splits across the top (each with its unread/total over the
 whole inbox), the folders beside (and, with two accounts or more, "All inboxes" and each account above them; the
 inbox's, Spam's and each label's unread as Gmail counts them), the list or the open thread, the sender beside that;
-keyboard-first, with a command palette (⌘K). AI is shown with Lighthouse's own mark (galaxia.svg). What a message says is drawn as DOM nodes
+keyboard-first, with a command palette (⌘K). AI is shown with Lighthouse's own mark (lighthouse.svg). What a message says is drawn as DOM nodes
 from its text, never as HTML; a message's HTML is drawn in a sandboxed frame (srcdoc, no scripts, a strict CSP, remote
-pictures blocked until "Show images") on the panel's own background, its colours made to fit the theme (adapt). Links open through Lighthouse (galaxia.ui.link). It reaches its backend
-(galaxia_mail/backend.py) with galaxia.request, and is told what changed with galaxia.ui.onMessage. */
+pictures blocked until "Show images") on the panel's own background, its colours made to fit the theme (adapt). Links open through Lighthouse (lighthouse.ui.link). It reaches its backend
+(lighthouse_mail/backend.py) with lighthouse.request, and is told what changed with lighthouse.ui.onMessage. */
 (async function () {
   "use strict";
-  const galaxia = await Galaxia.connect();
+  const lighthouse = await Lighthouse.connect();
   const W = window.MailWhen;
   const $ = (id) => document.getElementById(id);
   const el = (...a) => window.agKit.el(...a);
-  const get = (path) => galaxia.request(path);
-  const post = (path, body) => galaxia.request(path, body || {});
+  const get = (path) => lighthouse.request(path);
+  const post = (path, body) => lighthouse.request(path, body || {});
   const q = (o) => Object.entries(o).filter(([, v]) => v !== undefined && v !== null && v !== "").map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join("&");
   const keep = {
-    get(k, d) { try { const v = localStorage.getItem(`mail:${galaxia.instance.id}:${k}`); return v === null ? d : JSON.parse(v); } catch { return d; } },
-    set(k, v) { try { localStorage.setItem(`mail:${galaxia.instance.id}:${k}`, JSON.stringify(v)); } catch { /* storage off */ } },
+    get(k, d) { try { const v = localStorage.getItem(`mail:${lighthouse.instance.id}:${k}`); return v === null ? d : JSON.parse(v); } catch { return d; } },
+    set(k, v) { try { localStorage.setItem(`mail:${lighthouse.instance.id}:${k}`, JSON.stringify(v)); } catch { /* storage off */ } },
   };
   const mac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
   const MOD = mac ? "⌘" : "Ctrl+";
@@ -76,7 +76,7 @@ pictures blocked until "Show images") on the panel's own background, its colours
   }
   // Lighthouse's mark, wherever AI is shown: its own colours, sized to its line (about 14-16px inline, 18-20px in a header)
   function gx(size = 15) {
-    return el("img", { src: "galaxia.svg", alt: "", class: "gx", width: String(size), height: String(size), draggable: "false", "aria-hidden": "true" });
+    return el("img", { src: "lighthouse.svg", alt: "", class: "gx", width: String(size), height: String(size), draggable: "false", "aria-hidden": "true" });
   }
 
   // ---------------------------------------------------------------- names, faces
@@ -108,7 +108,7 @@ pictures blocked until "Show images") on the panel's own background, its colours
     navOpen: keep.get("nav", window.innerWidth > 900), screen: null, undos: [], mode: "whole", attached: [], agent: "",
     reveal: false, frameH: new Map(), imagesFrom: new Set(), inviteReplies: new Map(),
   };
-  let crew = [];                                   // the group's agents, as its list shows them (galaxia.ui.actors)
+  let crew = [];                                   // the group's agents, as its list shows them (lighthouse.ui.actors)
   const isSplit = (v) => v.startsWith("split:");
   // ---------------------------------------------------------------- accounts: all together ("all"), or one (its key)
   const many = () => S.accounts.length > 1;
@@ -833,7 +833,7 @@ pictures blocked until "Show images") on the panel's own background, its colours
       return;
     }
     if (!/^https?:\/\//i.test(href)) return;
-    galaxia.ui.link(href).catch(() => { window.open(href, "_blank", "noopener,noreferrer"); });
+    lighthouse.ui.link(href).catch(() => { window.open(href, "_blank", "noopener,noreferrer"); });
   }
 
   function inviteReply(href) {
@@ -1034,7 +1034,7 @@ pictures blocked until "Show images") on the panel's own background, its colours
     for (const img of doc.querySelectorAll("img[src^='cid:'], img[src^='CID:']")) {
       const cid = img.getAttribute("src").slice(4);
       const a = (m.attachments || []).find((x) => x.cid === cid);
-      if (a) img.setAttribute("src", galaxia.url("attachment", { m: m.id, a: a.id || a.cid }));
+      if (a) img.setAttribute("src", lighthouse.url("attachment", { m: m.id, a: a.id || a.cid }));
     }
     let quoted = false;
     for (const qn of doc.querySelectorAll(".gmail_quote, blockquote[type=cite], #divRplyFwdMsg, .yahoo_quoted")) { qn.classList.add("mx-q"); quoted = true; }
@@ -1076,7 +1076,7 @@ pictures blocked until "Show images") on the panel's own background, its colours
     return out;
   }
 
-  function attUrl(m, a, dl) { return galaxia.url("attachment", { m: m.id, a: a.id || a.cid, dl: dl ? 1 : null }); }
+  function attUrl(m, a, dl) { return lighthouse.url("attachment", { m: m.id, a: a.id || a.cid, dl: dl ? 1 : null }); }
   function attEl(m, a) {
     const img = /^image\/(png|jpe?g|gif|webp)$/.test(a.mime || "");
     const pdf = a.mime === "application/pdf";
@@ -1328,13 +1328,13 @@ pictures blocked until "Show images") on the panel's own background, its colours
 
   // ---------------------------------------------------------------- "Send to agent": the open thread, to an agent of the group
   // As the Files and LaTeX editors' and Slack's "Send to an agent": a box for what the user wants, then the agents of
-  // Mail's group as its list has them (galaxia.ui.actors: `crew`) -- Mail's own agent first (`ownAgent`, closed or not:
+  // Mail's group as its list has them (lighthouse.ui.actors: `crew`) -- Mail's own agent first (`ownAgent`, closed or not:
   // a message wakes it), then its coordinator agent, then the latest busy first; closed ones left out, but saved ones --
   // and the one picked is sent the user's words with the thread (sendText),
   // as the user's own message, as Chat sends one. ↵ sends to the agent marked, ⇧↵ a new line, ↑↓ marks another; Esc, or
   // a press outside, puts it away.
   const SEND_QUOTE_MAX = 20000;                    // characters of a thread quoted to an agent; older messages past it: not
-  const avatarSrc = (name) => `${galaxia.origin || ""}/avatars/${encodeURIComponent(name)}.svg`;
+  const avatarSrc = (name) => `${lighthouse.origin || ""}/avatars/${encodeURIComponent(name)}.svg`;
   const stateOf = (a) => (Array.isArray(a.status) ? a.status : [a.status || "idle", ""]);
   function agentName(a) {                          // its name; without one, its first message, quoted
     const named = a.name && (typeof a.name === "string" ? a.name : a.name.text);
@@ -1354,7 +1354,7 @@ pictures blocked until "Show images") on the panel's own background, its colours
   // "Mail", else the only one -- never a job's ("Mail · sorting" beside it). An agents.list row; null: none
   const OWN_NAME = "Mail";
   async function ownAgent() {
-    const rows = await galaxia.agents.list().then((l) => l.filter((r) => r && r.channel && r.own !== false), () => null);
+    const rows = await lighthouse.agents.list().then((l) => l.filter((r) => r && r.channel && r.own !== false), () => null);
     if (!rows) return null;
     const nm = (r) => (r.name && typeof r.name === "object" ? r.name.text : r.name) || "";
     return rows.find((r) => r.channel === S.agent) || rows.find((r) => nm(r) === OWN_NAME) || (rows.length === 1 ? rows[0] : null);
@@ -1363,11 +1363,11 @@ pictures blocked until "Show images") on the panel's own background, its colours
   // DESIGN.md step 44). A platform that refuses one not attached: it is attached first, and sent again
   async function toAgent(ch, text) {
     try {
-      await galaxia.agents.send(ch, text);
+      await lighthouse.agents.send(ch, text);
     } catch (e) {
       if (S.attached.includes(ch)) throw e;
-      await galaxia.agents.attach(ch);
-      await galaxia.agents.send(ch, text);
+      await lighthouse.agents.attach(ch);
+      await lighthouse.agents.send(ch, text);
     }
   }
   async function sendPick(anchor, what) {
@@ -1867,7 +1867,7 @@ pictures blocked until "Show images") on the panel's own background, its colours
     const C = S.compose;
     for (const f of files) {
       try {
-        const got = await galaxia.request(`upload?${q({ name: f.name, type: f.type })}`, f);
+        const got = await lighthouse.request(`upload?${q({ name: f.name, type: f.type })}`, f);
         C.attachments.push(got);
       } catch (e) { toast(`Couldn't attach ${f.name}: ${why(e)}`); }
     }
@@ -2227,7 +2227,7 @@ pictures blocked until "Show images") on the panel's own background, its colours
       re || adding ? "" : steps, re || adding ? (adding ? other : "") : drop, err,
       el("div", { style: "display:flex;gap:8px;align-items:center;flex-wrap:wrap" }, btn, kept ? el("span", { class: "d", style: "color:var(--muted);font-size:12px" }, `Client ${S.setup.client}`) : ""), waiting);
   }
-  // Google's consent page opened by the page, in a tab of its own (as every link of the panel's is: galaxia.ui.link);
+  // Google's consent page opened by the page, in a tab of its own (as every link of the panel's is: lighthouse.ui.link);
   // the backend's loopback listener takes Google's answer
   async function googleSignIn(json, address) {      // (the shared setup screen's: it says what failed)
     const got = await post("connect", { client_json: json || "", address: address || "" });
@@ -2496,8 +2496,8 @@ pictures blocked until "Show images") on the panel's own background, its colours
   });
 
   // ---------------------------------------------------------------- what the backend tells
-  galaxia.ui.actors((group) => { crew = (group && group.agents) || []; });
-  galaxia.ui.onMessage((x) => {
+  lighthouse.ui.actors((group) => { crew = (group && group.agents) || []; });
+  lighthouse.ui.onMessage((x) => {
     if (x.counts) S.counts = x.counts;
     switch (x.kind) {
       case "status": {
@@ -2575,11 +2575,11 @@ pictures blocked until "Show images") on the panel's own background, its colours
   });
 
   // a notification clicked: its thread opened; a link to Mail clicked in Chat: a thread, a message or a search
-  galaxia.notices.onOpen((where) => {
+  lighthouse.notices.onOpen((where) => {
     if (where && where.thread) { openThread(where.thread); post("notified", { thread: where.thread }).catch(() => {}); }
     else if (where && where.signin && acct(where.signin)) addAccount(where.signin);     // a sign-in lapsed: "Sign in again"
   });
-  galaxia.links.onOpen((form, values) => {
+  lighthouse.links.onOpen((form, values) => {
     const v = values || {};
     if (form.startsWith("thread/")) openThread(v.id);
     else if (form.startsWith("message/")) openThread(v.id, { message: v.id });
@@ -2596,7 +2596,7 @@ pictures blocked until "Show images") on the panel's own background, its colours
       el("span", { class: "who" }, imp.unread ? `in Important${senders.length ? ` · ${senders.join(", ")}` : ""}` : "Important is clear")]);
   }
   // the small form pressed (or Enter on it): whole again, as Lighthouse's own small forms are
-  const whole = () => { if (S.mode === "compact") galaxia.ui.setMode("whole").catch(() => {}); };
+  const whole = () => { if (S.mode === "compact") lighthouse.ui.setMode("whole").catch(() => {}); };
   $("compact").setAttribute("role", "button");
   $("compact").setAttribute("tabindex", "0");
   $("compact").setAttribute("aria-label", "Show Mail whole");
@@ -2605,10 +2605,10 @@ pictures blocked until "Show images") on the panel's own background, its colours
   // the theme switched: an open thread's emails drawn again in its colours (each as tall as it was: msgKey has the theme)
   new MutationObserver(() => { if (S.open && S.thread && S.thread.thread.messages && TH && frameTheme().key !== TH.key) drawThread(); })
     .observe(document.documentElement, { attributes: true, attributeFilter: ["data-ag-theme", "style", "class"] });
-  galaxia.ui.mode((mode) => {
+  lighthouse.ui.mode((mode) => {
     S.mode = mode;
     $("app").classList.toggle("is-compact", mode === "compact");
-    if (mode === "compact") { drawCompact(); galaxia.ui.compactHeight(34).catch(() => {}); }
+    if (mode === "compact") { drawCompact(); lighthouse.ui.compactHeight(34).catch(() => {}); }
   });
 
   // ---------------------------------------------------------------- start

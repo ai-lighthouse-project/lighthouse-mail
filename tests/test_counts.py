@@ -9,7 +9,7 @@ import unittest
 from unittest import mock
 
 from fake_google import ME
-from galaxia_mail import backend as be
+from lighthouse_mail import backend as be
 from test_google import GoogleBase
 
 NOW = time.time()

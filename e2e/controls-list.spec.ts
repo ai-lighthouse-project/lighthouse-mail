@@ -3,7 +3,7 @@
 // they are), selection (a click on the box, Shift and Ctrl/Cmd clicks, X) and its bar, every single key (J K Enter O E
 // Shift+E # ! S U H Shift+H L V Z X / C ? Tab Shift+Tab [ and the G two-key moves), Undo in its toast, and Tab moving
 // focus from a button rather than switching splits.
-import { expect, modKey, test } from "./galaxia/test";
+import { expect, modKey, test } from "./lighthouse/test";
 import { appGet, focusList, opened, tool } from "./mail";
 
 

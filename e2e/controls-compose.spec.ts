@@ -3,7 +3,7 @@
 // (and back to now), remind me (typed); Write with AI -- what to write, each quick change, its Cancel and Cmd/Ctrl+J --
 // answered by the app's agent with its tool; the draft kept in Drafts when closed, opened from there and discarded;
 // Esc from any field; and a scheduled message taken back with Edit.
-import { expect, modKey, test } from "./galaxia/test";
+import { expect, modKey, test } from "./lighthouse/test";
 import { appGet, asked, focusList, opened, tool } from "./mail";
 
 
@@ -114,7 +114,7 @@ test("Compose: Write with AI -- what to write, each quick change, Cancel, and Cm
   await panel.locator(".reply-box").click();
   const c = panel.locator(".compose.inline");
   const ai = c.getByRole("button", { name: /^Write with AI/ });
-  await expect(ai.locator("img.gx")).toHaveAttribute("src", "galaxia.svg");
+  await expect(ai.locator("img.gx")).toHaveAttribute("src", "lighthouse.svg");
   await ai.click();
   await expect(ai).toHaveAttribute("aria-pressed", "true");
   const what = c.getByLabel("What to write");

@@ -4,8 +4,8 @@
 // scrolled as new mail comes in, the keys still moving it. And HTML mail sits on the panel's own background, in light
 // and dark, its text readable, a coloured band of its own kept. SHOTS=<folder>: screenshots of both themes too.
 import type { FrameLocator, Locator, Page } from "@playwright/test";
-import { expect, test } from "./galaxia/test";
-import { pickTheme } from "./galaxia/app-panels";
+import { expect, test } from "./lighthouse/test";
+import { pickTheme } from "./lighthouse/app-panels";
 import { appPost, opened } from "./mail";
 
 const SHOTS = process.env.SHOTS || "";

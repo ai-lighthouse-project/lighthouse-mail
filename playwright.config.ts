@@ -1,8 +1,8 @@
-// Mail's browser tests, as an app's own repository runs them (galaxia/testing/README.md): a platform of an installed
+// Mail's browser tests, as an app's own repository runs them (lighthouse/testing/README.md): a platform of an installed
 // Lighthouse, on its test home, with this folder installed as an app and no other (`serve --app .`), and Lighthouse's
-// Playwright helpers linked in at e2e/galaxia (`e2e_path --link`). GALAXIA_PYTHON: the Python Lighthouse is installed in
-// (default python3); GALAXIA_E2E_PORT: the platform's port. The mail is the sample mailbox (GALAXIA_MAIL_PROVIDER), and
-// the app's own agent is held (GALAXIA_MAIL_AGENT): the tests answer its asks with its tools, as the agent would.
+// Playwright helpers linked in at e2e/lighthouse (`e2e_path --link`). LIGHTHOUSE_PYTHON: the Python Lighthouse is installed in
+// (default python3); LIGHTHOUSE_E2E_PORT: the platform's port. The mail is the sample mailbox (LIGHTHOUSE_MAIL_PROVIDER), and
+// the app's own agent is held (LIGHTHOUSE_MAIL_AGENT): the tests answer its asks with its tools, as the agent would.
 // Its ports, by default 27941 and the next, are below the ports a system hands out itself (Linux's 32768-60999, macOS's
 // and Windows' 49152-65535): there a port the platform asks for its apps, or a connection's own, could take them first
 // (CI, 2026-12-10: the second platform's 47942 in use, on Linux).
@@ -16,17 +16,17 @@ import { mkdirSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-const PYTHON = process.env.GALAXIA_PYTHON || "python3";
-const PORT = Number(process.env.GALAXIA_E2E_PORT || 27941);
-process.env.GALAXIA_MAIL_PROVIDER = "sample"; // (its process's: never a real Google account)
-process.env.GALAXIA_MAIL_AGENT = "hold";
-delete process.env.GALAXIA_MAIL_GOOGLE_API;
+const PYTHON = process.env.LIGHTHOUSE_PYTHON || "python3";
+const PORT = Number(process.env.LIGHTHOUSE_E2E_PORT || 27941);
+process.env.LIGHTHOUSE_MAIL_PROVIDER = "sample"; // (its process's: never a real Google account)
+process.env.LIGHTHOUSE_MAIL_AGENT = "hold";
+delete process.env.LIGHTHOUSE_MAIL_GOOGLE_API;
 if (!process.env.MAIL_E2E_SETUP) {                // (the runner's: its workers are given the same, in their environment)
   process.env.MAIL_E2E_SETUP = mkdtempSync(join(tmpdir(), "mail-e2e-"));
   mkdirSync(join(process.env.MAIL_E2E_SETUP, "downloads"));
 }
-process.env.GALAXIA_GOOGLE_DOWNLOADS = join(process.env.MAIL_E2E_SETUP, "downloads");   // (never the user's own)
-execFileSync(PYTHON, ["-m", "galaxia.testing.e2e_path", "--link", "e2e/galaxia"]);
+process.env.LIGHTHOUSE_GOOGLE_DOWNLOADS = join(process.env.MAIL_E2E_SETUP, "downloads");   // (never the user's own)
+execFileSync(PYTHON, ["-m", "lighthouse.testing.e2e_path", "--link", "e2e/lighthouse"]);
 
 const USE = {
   baseURL: `http://127.0.0.1:${PORT}`,
@@ -64,7 +64,7 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: `${PYTHON} -m galaxia.testing.serve --app . --port ${PORT}`,
+      command: `${PYTHON} -m lighthouse.testing.serve --app . --port ${PORT}`,
       url: `http://127.0.0.1:${PORT}/api/home`,
       reuseExistingServer: false,
       timeout: 120_000,
@@ -72,9 +72,9 @@ export default defineConfig({
       stderr: "pipe",
     },
     {
-      command: `${PYTHON} -m galaxia.testing.serve --app . --port ${PORT + 1} --home ${join(process.env.MAIL_E2E_SETUP, "home")}`,
+      command: `${PYTHON} -m lighthouse.testing.serve --app . --port ${PORT + 1} --home ${join(process.env.MAIL_E2E_SETUP, "home")}`,
       url: `http://127.0.0.1:${PORT + 1}/api/home`,
-      env: { ...(process.env as Record<string, string>), GALAXIA_MAIL_PROVIDER: "google" },
+      env: { ...(process.env as Record<string, string>), LIGHTHOUSE_MAIL_PROVIDER: "google" },
       reuseExistingServer: false,
       timeout: 120_000,
       stdout: "ignore",

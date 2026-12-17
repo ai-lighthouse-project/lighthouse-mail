@@ -10,14 +10,14 @@ import time
 import unittest
 from unittest import mock
 
-from galaxia_app.testing import FakeGalaxia
+from lighthouse_app.testing import FakeLighthouse
 
 import made_up_inbox
-from galaxia_mail import backend as be
-from galaxia_mail import quoting
-from galaxia_mail.providers.sample import ME, P, Sample
-from galaxia_mail.quoting import QUOTED, automated, for_agent, quoted, short_link
-from galaxia_mail.store import shown_messages
+from lighthouse_mail import backend as be
+from lighthouse_mail import quoting
+from lighthouse_mail.providers.sample import ME, P, Sample
+from lighthouse_mail.quoting import QUOTED, automated, for_agent, quoted, short_link
+from lighthouse_mail.store import shown_messages
 from test_mail import FOLDER, Base
 
 THREAD = re.compile(r"^### thread (\S+?)(?::| \()", re.M)
@@ -264,14 +264,14 @@ class TwoAccountsTest(unittest.TestCase):
     def setUp(self):
         self.data = tempfile.mkdtemp(prefix="mail-p-")
         self.addCleanup(shutil.rmtree, self.data, True)
-        env = {k: v for k, v in os.environ.items() if k not in (be.AGENT_ENV, "GALAXIA_MAIL_PROVIDER")}
+        env = {k: v for k, v in os.environ.items() if k not in (be.AGENT_ENV, "LIGHTHOUSE_MAIL_PROVIDER")}
         env[be.AGENT_ENV] = "hold"
         patcher = mock.patch.dict(os.environ, env, clear=True)
         patcher.start()
         self.addCleanup(patcher.stop)
         self.work, self.home = Sample(self.data), Sample(self.data, box="personal")
         made = []
-        self.fake = FakeGalaxia(lambda g: made.append(be.setup(g, [self.work, self.home])), folder=FOLDER,
+        self.fake = FakeLighthouse(lambda g: made.append(be.setup(g, [self.work, self.home])), folder=FOLDER,
                                 data=self.data, home=self.data)
         self.app = made[0]
         self.app.triage_first = 1e9

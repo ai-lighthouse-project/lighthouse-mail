@@ -2,7 +2,7 @@
 on 127.0.0.1 in the test's process -- never Google's servers. Messages are kept as Gmail's own JSON resources, made
 from the RFC 5322 bytes the app sends (as Gmail makes them), so the app's parsing and building are tested both ways.
 
-    g = FakeGoogle(); g.start()            g.api: the base URL (GALAXIA_MAIL_GOOGLE_API), g.token_uri
+    g = FakeGoogle(); g.start()            g.api: the base URL (LIGHTHOUSE_MAIL_GOOGLE_API), g.token_uri
     g.deliver(frm, subject, text, labels)  a message arriving (a history entry, as Gmail's)
     g.expire()                             every access token refused from now on (401): the app refreshes
     g.revoke()                             the refresh token refused too (400 invalid_grant): signed out

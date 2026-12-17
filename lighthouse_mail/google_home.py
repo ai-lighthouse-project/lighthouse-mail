@@ -1,6 +1,6 @@
 """The Google sign-in Mail and Calendar share, kept in the Lighthouse home -- `<home>/google/`, its folders 0700 -- so one
 OAuth client and one consent connect an account in every app that uses Google. This file is the same in both apps
-(galaxia_mail/google_home.py, galaxia_calendar/google_home.py): change them together.
+(lighthouse_mail/google_home.py, lighthouse_calendar/google_home.py): change them together.
 
     client.json                the OAuth client (0600), in Google's own format: {"installed": {client_id,
                                client_secret, auth_uri, token_uri, ...}} -- the one every app signs in with
@@ -54,7 +54,7 @@ ACCOUNTS = "accounts"
 CLIENTS = "clients"
 LOCK = ".lock"
 MOST = 20 * 1024                          # bytes: a client file found in Downloads is at most this big
-DOWNLOADS_ENV = "GALAXIA_GOOGLE_DOWNLOADS"   # (tests) the user's Downloads, in place of ~/Downloads
+DOWNLOADS_ENV = "LIGHTHOUSE_GOOGLE_DOWNLOADS"   # (tests) the user's Downloads, in place of ~/Downloads
 GOOGLE_IDS = ".apps.googleusercontent.com"
 AUTH_URI = "https://accounts.google.com/o/oauth2/auth"
 TOKEN_URI = "https://oauth2.googleapis.com/token"

@@ -2,7 +2,7 @@
 (type "Desktop app"): a loopback sign-in with PKCE, run by the backend (`SignIn`), the refresh token kept in the app's
 data folder. The calls are made with google-auth's AuthorizedSession, which refreshes the access token by itself.
 
-GALAXIA_MAIL_GOOGLE_API names another base URL (the app's tests: their fake Gmail); the client's own token_uri says
+LIGHTHOUSE_MAIL_GOOGLE_API names another base URL (the app's tests: their fake Gmail); the client's own token_uri says
 where tokens are refreshed."""
 
 import http.server
@@ -15,14 +15,14 @@ import time
 import urllib.parse
 from typing import Callable, Dict, Iterable, List, Optional, Tuple
 
-from galaxia_mail.google_home import granted
-from galaxia_mail.mime import b64url, b64url_decode, parse_gmail
-from galaxia_mail.providers.base import AuthExpired, HistoryGone, NotFoundError, Offline, Provider, ProviderError
+from lighthouse_mail.google_home import granted
+from lighthouse_mail.mime import b64url, b64url_decode, parse_gmail
+from lighthouse_mail.providers.base import AuthExpired, HistoryGone, NotFoundError, Offline, Provider, ProviderError
 
 SCOPES = ["https://www.googleapis.com/auth/gmail.modify", "https://www.googleapis.com/auth/gmail.compose",
           "https://www.googleapis.com/auth/gmail.send"]
 API = "https://gmail.googleapis.com/gmail/v1/users/me/"
-API_ENV = "GALAXIA_MAIL_GOOGLE_API"
+API_ENV = "LIGHTHOUSE_MAIL_GOOGLE_API"
 SIGN_IN_FOR = 600.0         # seconds a sign-in waits for Google's answer
 TIMEOUT = 30.0
 

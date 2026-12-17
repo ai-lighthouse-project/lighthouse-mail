@@ -1,7 +1,7 @@
-import { expect, test } from "./galaxia/test";
-import { appPost, kitLoaded } from "./galaxia/app-panels";
-import { GATHERER, open } from "./galaxia/home";
-import { sidebar } from "./galaxia/sidebar";
+import { expect, test } from "./lighthouse/test";
+import { appPost, kitLoaded } from "./lighthouse/app-panels";
+import { GATHERER, open } from "./lighthouse/home";
+import { sidebar } from "./lighthouse/sidebar";
 
 for (const title of ["Q3 budget: final numbers", "Actual Calendar event"]) {
   test(`Calendar RSVP identifies "${title}" before replying inline`, async ({ page, request }) => {

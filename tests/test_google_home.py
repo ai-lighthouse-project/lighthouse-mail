@@ -17,9 +17,9 @@ import urllib.parse
 from unittest import mock
 
 try:
-    from galaxia_mail import google_home as gh
+    from lighthouse_mail import google_home as gh
 except ImportError:                                    # (the same test in Calendar's repository)
-    from galaxia_calendar import google_home as gh
+    from lighthouse_calendar import google_home as gh
 
 MAIL = ["https://www.googleapis.com/auth/gmail.modify", "https://www.googleapis.com/auth/gmail.compose",
         "https://www.googleapis.com/auth/gmail.send"]
@@ -56,7 +56,7 @@ class Revoker:
 
 
 def client(cid="123-abc.apps.googleusercontent.com", token_uri="https://oauth2.googleapis.com/token"):
-    return {"installed": {"client_id": cid, "client_secret": SECRET, "project_id": "galaxia-mail-and-calendar",
+    return {"installed": {"client_id": cid, "client_secret": SECRET, "project_id": "lighthouse-mail-and-calendar",
                           "auth_uri": "https://accounts.google.com/o/oauth2/auth", "token_uri": token_uri,
                           "redirect_uris": ["http://localhost"]}}
 
@@ -158,19 +158,19 @@ class SharedTest(Base):
 
     def test_a_client_file_in_the_downloads_is_found_by_its_content(self):
         self.assertIsNone(self.mail.found())
-        self.drop(self.downloads, "galaxia-google-client.json", client(), ago=60)            # (any name)
+        self.drop(self.downloads, "lighthouse-google-client.json", client(), ago=60)            # (any name)
         self.drop(self.downloads, "client_secret_web.json", {"web": client()["installed"]})   # a web client: no
         self.drop(self.downloads, "notes.json", {"installed": {"client_id": "x.apps.example", "client_secret": "s"}})
         self.drop(self.downloads, "big.json", {**client(), "pad": "x" * gh.MOST})              # too big to be one
         self.drop(self.downloads, "client.txt", client())                                       # not a .json
-        os.symlink(os.path.join(self.downloads, "galaxia-google-client.json"), os.path.join(self.downloads, "link.json"))
-        self.assertEqual(self.mail.found(), {"name": "galaxia-google-client.json", "where": "Downloads"})
+        os.symlink(os.path.join(self.downloads, "lighthouse-google-client.json"), os.path.join(self.downloads, "link.json"))
+        self.assertEqual(self.mail.found(), {"name": "lighthouse-google-client.json", "where": "Downloads"})
         newer = self.drop(self.browser_downloads(), "client_secret_123-abc.apps.googleusercontent.com.json", client())
         self.assertEqual(self.mail.found()["where"], "Browser")                               # (the newest first)
         got = self.mail.take_found("client_secret_123-abc.apps.googleusercontent.com.json", "Browser")
         self.assertEqual(got["installed"]["client_secret"], SECRET)
         self.assertFalse(os.path.exists(newer))                     # the Browser's copy deleted ...
-        self.assertTrue(os.path.exists(os.path.join(self.downloads, "galaxia-google-client.json")))  # ... never the user's
+        self.assertTrue(os.path.exists(os.path.join(self.downloads, "lighthouse-google-client.json")))  # ... never the user's
         self.assertIsNone(self.mail.found())                         # (a client is kept now)
         self.assertEqual(self.mode("client.json"), 0o600)
         with self.assertRaises(gh.ClientError):
@@ -203,7 +203,7 @@ class AutoSetupTest(Base):
         self.assertIn("Wait in the Browser", self.report("login", "your_turn"))
         self.assertEqual(self.auto.public()["steps"][1]["state"], "your_turn")
         self.report("login", "done", account="dana@example.com")
-        self.report("project", "done", project="galaxia-mail-and-calendar-123")
+        self.report("project", "done", project="lighthouse-mail-and-calendar-123")
         self.report("apis", "done")
         self.report("consent", "your_turn")
         self.report("consent", "done")
@@ -220,7 +220,7 @@ class AutoSetupTest(Base):
         self.assertIn("has the client now", self.report("download", "done"))
         st = self.auto.public()
         self.assertEqual((st["running"], st["result"], st["account"], st["project"]),
-                         (False, "ready", "dana@example.com", "galaxia-mail-and-calendar-123"))
+                         (False, "ready", "dana@example.com", "lighthouse-mail-and-calendar-123"))
         self.assertTrue(all(s["state"] == "done" for s in st["steps"]))
         self.assertEqual(gh.client_id(self.mail.client()), "123-abc.apps.googleusercontent.com")
         self.assertEqual(sorted(os.listdir(self.browser_downloads())), ["old.json"])

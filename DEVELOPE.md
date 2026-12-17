@@ -4,7 +4,7 @@ Your Gmail beside your agents: a split inbox, keyboard-first, with AI done by th
 group can read, search, label and draft mail. Only you send it.
 
 An app of [Lighthouse](https://github.com/ai-lighthouse-project/lighthouse) (`app.toml`: what it is, its tools, what it may do). Its
-backend is the Python package `galaxia_mail` (`python -m galaxia_mail.backend`), its panel `panel/` (plain
+backend is the Python package `lighthouse_mail` (`python -m lighthouse_mail.backend`), its panel `panel/` (plain
 JavaScript, HTML and CSS).
 
 ## What it does
@@ -125,7 +125,7 @@ pnpm through corepack):
 
 ```sh
 python3 -m venv .venv && . .venv/bin/activate
-pip install "galaxia @ git+https://github.com/ai-lighthouse-project/lighthouse"   # or: pip install -e ../Lighthouse
+pip install "ai-lighthouse @ git+https://github.com/ai-lighthouse-project/lighthouse"   # or: pip install -e ../Lighthouse
 pip install -e .
 corepack pnpm install --frozen-lockfile
 corepack pnpm exec playwright install chromium firefox webkit
@@ -134,17 +134,17 @@ corepack pnpm exec playwright install chromium firefox webkit
 To try it without a Google account, run a test platform on the sample mailbox (made-up mail, dated from now):
 
 ```sh
-GALAXIA_MAIL_PROVIDER=sample GALAXIA_MAIL_AGENT=hold python -m galaxia.testing.serve --app . --port 4741
+LIGHTHOUSE_MAIL_PROVIDER=sample LIGHTHOUSE_MAIL_AGENT=hold python -m lighthouse.testing.serve --app . --port 4741
 ```
 
-`GALAXIA_MAIL_AGENT=hold` keeps the app's AI requests instead of starting an agent; `off` turns the AI off.
+`LIGHTHOUSE_MAIL_AGENT=hold` keeps the app's AI requests instead of starting an agent; `off` turns the AI off.
 
 ## Test
 
 ```sh
 python -m unittest discover -s tests                                                  # its Python tests
-GALAXIA_MAIL_PROVIDER=sample python -m galaxia_app.conformance --app . -- python -m galaxia_mail.backend
-python -m galaxia.testing.lint_panels                                                 # its panel, linted
+LIGHTHOUSE_MAIL_PROVIDER=sample python -m lighthouse_app.conformance --app . -- python -m lighthouse_mail.backend
+python -m lighthouse.testing.lint_panels                                                 # its panel, linted
 corepack pnpm e2e                                                                     # its browser tests
 ```
 

@@ -3,7 +3,7 @@ Google (fake_google.py; never Google's servers) with "the other app" played by g
 sign-in asking for both apps' scopes; an account the other app signed in taken up with no click; one lacking Mail's
 access offered and connected with one click (an incremental consent); removing one keeps it for the other app (and
 Mail doesn't take it up again), the last app's removal revokes it; a client file found in the downloads used with one
-click; "Set it up for me" with its agent's asks held (GALAXIA_MAIL_AGENT=hold); a lapsed sign-in notified."""
+click; "Set it up for me" with its agent's asks held (LIGHTHOUSE_MAIL_AGENT=hold); a lapsed sign-in notified."""
 import json
 import os
 import shutil
@@ -14,12 +14,12 @@ import urllib.parse
 import urllib.request
 from unittest import mock
 
-from galaxia_app.testing import FakeGalaxia
+from lighthouse_app.testing import FakeLighthouse
 
 from fake_google import ME, FakeGoogle
-from galaxia_mail import backend as be
-from galaxia_mail import google_home as gh
-from galaxia_mail.providers import google
+from lighthouse_mail import backend as be
+from lighthouse_mail import google_home as gh
+from lighthouse_mail.providers import google
 
 FOLDER = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CAL = ["https://www.googleapis.com/auth/calendar"]
@@ -46,7 +46,7 @@ class SharedSignInTest(unittest.TestCase):
         os.makedirs(self.data)
         self.downloads = tempfile.mkdtemp(prefix="mail-dl-")
         self.addCleanup(shutil.rmtree, self.downloads, True)
-        env = {k: v for k, v in os.environ.items() if k not in (be.AGENT_ENV, "GALAXIA_MAIL_PROVIDER")}
+        env = {k: v for k, v in os.environ.items() if k not in (be.AGENT_ENV, "LIGHTHOUSE_MAIL_PROVIDER")}
         env.update({google.API_ENV: self.g.api, "OAUTHLIB_INSECURE_TRANSPORT": "1", gh.DOWNLOADS_ENV: self.downloads})
         if self.hold:
             env[be.AGENT_ENV] = "hold"
@@ -58,7 +58,7 @@ class SharedSignInTest(unittest.TestCase):
 
     def start(self):
         made = []
-        self.fake = FakeGalaxia(lambda gx: made.append(be.setup(gx)), folder=FOLDER, data=self.data, home=self.home)
+        self.fake = FakeLighthouse(lambda gx: made.append(be.setup(gx)), folder=FOLDER, data=self.data, home=self.home)
         self.app = made[0]
         self.app.triage_first = 1e9
         self.app.sync_every = 3600
@@ -242,7 +242,7 @@ class SignInTest(SharedSignInTest):
         with open(os.path.join(self.data, be.CREDENTIALS), "w") as f:
             json.dump({"client": self.g.client(), "home": self.home,
                        "accounts": {"a1": self.g.account()}}, f)
-        from galaxia_mail.store import Store
+        from lighthouse_mail.store import Store
         s = Store(os.path.join(self.data, "mail.db"))
         s.set_setting("accounts", [{"key": "a1", "address": ME, "name": "", "label": "", "color": "#1a73e8",
                                     "signature": "", "box": ""}])
@@ -264,15 +264,15 @@ class SignInTest(SharedSignInTest):
     def test_a_client_in_the_downloads_is_used_with_one_click(self):
         self.start()
         self.assertIsNone(self.ask("GET", "setup")["google"]["found"])
-        mine = os.path.join(self.downloads, "galaxia-google-client.json")
+        mine = os.path.join(self.downloads, "lighthouse-google-client.json")
         with open(mine, "w") as f:
             json.dump(self.google_client(), f)
         self.app._found_at = 0
         self.app.look_shared()
         told = [m for _, m in self.fake.platform.told if m.get("kind") == "status"]
-        self.assertEqual(told[-1]["setup"]["google"]["found"], {"name": "galaxia-google-client.json", "where": "Downloads"})
+        self.assertEqual(told[-1]["setup"]["google"]["found"], {"name": "lighthouse-google-client.json", "where": "Downloads"})
         self.assertNotIn("test-secret", json.dumps(told))
-        got = self.ask("POST", "google/use_found", {"name": "galaxia-google-client.json", "where": "Downloads"})
+        got = self.ask("POST", "google/use_found", {"name": "lighthouse-google-client.json", "where": "Downloads"})
         self.assertIn("scope=", got["auth_url"])
         self.assertTrue(os.path.exists(mine))                          # (the user's Downloads: only read)
         self.assertEqual(gh.client_id(self.cal.client()), "123-abc.apps.googleusercontent.com")

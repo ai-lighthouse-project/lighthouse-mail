@@ -4,9 +4,9 @@
 import type { Page } from "@playwright/test";
 import { mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { expect, test } from "./galaxia/test";
-import { appPost, kitLoaded, openApp, pickTheme } from "./galaxia/app-panels";
-import { GATHERER, open } from "./galaxia/home";
+import { expect, test } from "./lighthouse/test";
+import { appPost, kitLoaded, openApp, pickTheme } from "./lighthouse/app-panels";
+import { GATHERER, open } from "./lighthouse/home";
 
 const DIR = process.env.SHOTS || "";
 test.skip(!DIR, "SHOTS names the folder for the screenshots");
@@ -43,7 +43,7 @@ async function shown(page: Page, theme: string, w: number, h: number, before: ()
 
 const STATES: [string, () => void, ((page: Page, panel: import("@playwright/test").FrameLocator, instance: string) => Promise<void>)?][] = [
   ["start", () => {}],
-  ["found", () => writeFileSync(join(DOWNLOADS, "galaxia-google-client.json"), JSON.stringify(client))],
+  ["found", () => writeFileSync(join(DOWNLOADS, "lighthouse-google-client.json"), JSON.stringify(client))],
   ["kept", () => {
     mkdirSync(join(SHARED, "accounts"), { recursive: true });
     writeFileSync(join(SHARED, "client.json"), JSON.stringify(client), { mode: 0o600 });

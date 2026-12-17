@@ -1,4 +1,4 @@
-"""Mail's backend, in the test's own process: galaxia_app's FakeGalaxia (every call checked against app.toml) and the
+"""Mail's backend, in the test's own process: lighthouse_app's FakeLighthouse (every call checked against app.toml) and the
 sample mailbox (providers/sample.py) -- sync and splits, the lists and threads the panel reads, the user's actions and
 their undo, snooze and reminders on the tick, undo send and send later, the agents' tools, the app's own agent's flows
 (triage, write, ask, follow-up) with what the user and the drafting agent are told, new mail told and notified, and the
@@ -13,14 +13,14 @@ import time
 import unittest
 from unittest import mock
 
-from galaxia_app import Busy
-from galaxia_app.manifest import load
-from galaxia_app.testing import FakeGalaxia
+from lighthouse_app import Busy
+from lighthouse_app.manifest import load
+from lighthouse_app.testing import FakeLighthouse
 
-from galaxia_mail import backend as be
-from galaxia_mail import mime
-from galaxia_mail.clean import clean
-from galaxia_mail.providers.sample import P, Sample
+from lighthouse_mail import backend as be
+from lighthouse_mail import mime
+from lighthouse_mail.clean import clean
+from lighthouse_mail.providers.sample import P, Sample
 
 FOLDER = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -34,7 +34,7 @@ class Base(unittest.TestCase):
     def setUp(self):
         self.data = tempfile.mkdtemp(prefix="mail-test-")
         self.addCleanup(shutil.rmtree, self.data, True)
-        env = {k: v for k, v in os.environ.items() if k not in (be.AGENT_ENV, "GALAXIA_MAIL_PROVIDER")}
+        env = {k: v for k, v in os.environ.items() if k not in (be.AGENT_ENV, "LIGHTHOUSE_MAIL_PROVIDER")}
         if self.agent_env:
             env[be.AGENT_ENV] = self.agent_env
         patcher = mock.patch.dict(os.environ, env, clear=True)
@@ -42,7 +42,7 @@ class Base(unittest.TestCase):
         self.addCleanup(patcher.stop)
         self.sample = Sample(self.data)
         made = []
-        self.fake = FakeGalaxia(lambda g: made.append(be.setup(g, self.sample)), folder=FOLDER, data=self.data,
+        self.fake = FakeLighthouse(lambda g: made.append(be.setup(g, self.sample)), folder=FOLDER, data=self.data,
                                 home=self.data)
         self.app = made[0]
         self.app.jobs = self.jobs              # (its own work sent to its agent, as before 1.19: JobsTest's are jobs)
@@ -110,7 +110,7 @@ class ManifestTest(unittest.TestCase):
         self.assertTrue(m.capabilities.message_agents and m.capabilities.notify and m.capabilities.context)
         self.assertIn("You never send mail", m.instructions)
         for f in ("panel/index.html", "panel/panel.js", "panel/panel.css", "panel/when.js", "panel/google-setup.js",
-                  "panel/google-setup.css", "galaxia_mail/google_setup.md", m.mark):
+                  "panel/google-setup.css", "lighthouse_mail/google_setup.md", m.mark):
             self.assertTrue(os.path.isfile(os.path.join(FOLDER, f)), f)
 
 
@@ -442,7 +442,7 @@ class OwnAgentTest(Base):
         self.assertEqual([c for c, _ in self.fake.platform.sent], ["c1"])
         self.assertEqual(self.ask("GET", "state")["agent"], "c1")   # (the panel's "Send to agent" lists it first)
 
-    def older_galaxia(self):
+    def older_lighthouse(self):
         """A Lighthouse before 1.18: its agents.list says no `own`."""
         listed = self.fake.platform._agents_list
         self.fake.platform._agents_list = lambda inst, args, incoming: [
@@ -500,9 +500,9 @@ class OwnAgentTest(Base):
         self.assertEqual(self.fake.platform.sent, [])
         self.assertEqual(self.app.store.setting("agent")["channel"], started["channel"])
 
-    def test_on_an_older_galaxia_the_one_named_mail_is_its_own(self):
+    def test_on_an_older_lighthouse_the_one_named_mail_is_its_own(self):
         """(1.17: no `own`) The attached agent named "Mail" taken for its own, another attached beside it not."""
-        self.older_galaxia()
+        self.older_lighthouse()
         self.fake.attach(self.inst, "c1")
         self.fake.platform.states["own-1"] = {"name": "Mail"}
         self.fake.attach(self.inst, "own-1")
@@ -510,10 +510,10 @@ class OwnAgentTest(Base):
         self.assertEqual(self.fake.platform.started, [])
         self.assertEqual([c for c, _ in self.fake.platform.sent], ["own-1"])
 
-    def test_on_an_older_galaxia_its_own_renamed_is_the_lone_one(self):
+    def test_on_an_older_lighthouse_its_own_renamed_is_the_lone_one(self):
         """(1.17: no `own`) Renamed by the user (no row named "Mail"): the instance's one attached agent taken for its
         own, asked, kept; none started."""
-        self.older_galaxia()
+        self.older_lighthouse()
         self.fake.platform.states["own-1"] = {"name": "Inbox helper"}
         self.fake.attach(self.inst, "own-1")
         self.ask_ai()
@@ -615,7 +615,7 @@ class JobsTest(Base):
 
     def setUp(self):
         super().setUp()
-        from galaxia_app import parts
+        from lighthouse_app import parts
         patcher = mock.patch.object(parts, "JOB_EVERY", 0.02)
         patcher.start()
         self.addCleanup(patcher.stop)
@@ -719,9 +719,9 @@ class JobsTest(Base):
         self.assertEqual(held["said"]["kind"], "triage")
         self.assertEqual(self.fake.platform.started, [])
 
-    def test_a_galaxia_that_runs_no_jobs_gets_it_sent_to_its_agent(self):
+    def test_a_lighthouse_that_runs_no_jobs_gets_it_sent_to_its_agent(self):
         self.app.jobs = None
-        with mock.patch.object(self.fake.galaxia, "has", lambda call: call != "agents.close"):
+        with mock.patch.object(self.fake.lighthouse, "has", lambda call: call != "agents.close"):
             self.app.triage_first = 0
             self.app.tick()
         (started,) = self.fake.platform.started                             # its agent started with it, as before

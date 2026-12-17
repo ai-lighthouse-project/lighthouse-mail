@@ -2,8 +2,8 @@
 // a thread opened and marked done and undone, a snooze in words, a message written and sent with undo, an agent's
 // draft sent by the user, the command palette, search, Ask AI answered by the app's agent, and HTML mail kept in a
 // sandboxed frame.
-import { expect, modKey, test } from "./galaxia/test";
-import { appPost } from "./galaxia/app-panels";
+import { expect, modKey, test } from "./lighthouse/test";
+import { appPost } from "./lighthouse/app-panels";
 import { opened, tool } from "./mail";
 
 

@@ -13,11 +13,11 @@ import urllib.parse
 import urllib.request
 from unittest import mock
 
-from galaxia_app.testing import FakeGalaxia
+from lighthouse_app.testing import FakeLighthouse
 
 from fake_google import FakeGoogle
-from galaxia_mail import backend as be
-from galaxia_mail.providers import google
+from lighthouse_mail import backend as be
+from lighthouse_mail.providers import google
 
 FOLDER = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -36,7 +36,7 @@ class GoogleBase(unittest.TestCase):
         self.addCleanup(self.g.stop)
         self.data = tempfile.mkdtemp(prefix="mail-g-")
         self.addCleanup(shutil.rmtree, self.data, True)
-        env = {k: v for k, v in os.environ.items() if k not in (be.AGENT_ENV, "GALAXIA_MAIL_PROVIDER")}
+        env = {k: v for k, v in os.environ.items() if k not in (be.AGENT_ENV, "LIGHTHOUSE_MAIL_PROVIDER")}
         env[google.API_ENV] = self.g.api
         env["OAUTHLIB_INSECURE_TRANSPORT"] = "1"          # (the fake's token endpoint is plain http)
         patcher = mock.patch.dict(os.environ, env, clear=True)
@@ -51,7 +51,7 @@ class GoogleBase(unittest.TestCase):
             with open(os.path.join(self.data, be.CREDENTIALS), "w") as f:
                 json.dump(self.g.kept(), f)
         made = []
-        self.fake = FakeGalaxia(lambda gx: made.append(be.setup(gx)), folder=FOLDER, data=self.data, home=self.data)
+        self.fake = FakeLighthouse(lambda gx: made.append(be.setup(gx)), folder=FOLDER, data=self.data, home=self.data)
         self.app = made[0]
         self.app.triage_first = 1e9
         self.app.sync_every = 3600

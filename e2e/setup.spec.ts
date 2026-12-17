@@ -9,9 +9,9 @@
 import type { BrowserContext, FrameLocator, Page } from "@playwright/test";
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { expect, test } from "./galaxia/test";
-import { appPost, kitLoaded, openApp } from "./galaxia/app-panels";
-import { GATHERER, open } from "./galaxia/home";
+import { expect, test } from "./lighthouse/test";
+import { appPost, kitLoaded, openApp } from "./lighthouse/app-panels";
+import { GATHERER, open } from "./lighthouse/home";
 
 const DIR = process.env.MAIL_E2E_SETUP as string;
 const HOME = join(DIR, "home");
@@ -19,7 +19,7 @@ const SHARED = join(HOME, "google");
 const DOWNLOADS = join(DIR, "downloads");
 const BROWSER = join(HOME, "apps", "browser", "data", "downloads");
 const ID = "123-abc.apps.googleusercontent.com";
-const client = (id = ID) => ({ installed: { client_id: id, client_secret: "e2e-secret", project_id: "galaxia-mail-and-calendar",
+const client = (id = ID) => ({ installed: { client_id: id, client_secret: "e2e-secret", project_id: "lighthouse-mail-and-calendar",
   auth_uri: "https://accounts.google.com/o/oauth2/auth", token_uri: "http://127.0.0.1:9/token", redirect_uris: ["http://localhost"] } });
 const CAL = "https://www.googleapis.com/auth/calendar";
 
@@ -119,15 +119,15 @@ test("Setup: Set it up for me offered; under Use another client, the console's s
 
 test("Setup: a client in Downloads is used with one click, and Google's sign-in opens with it", async ({ page, context }) => {
   const { scr } = await opened(page, context, () => {
-    writeFileSync(join(DOWNLOADS, "galaxia-google-client.json"), JSON.stringify(client()));      // (any name: its content)
+    writeFileSync(join(DOWNLOADS, "lighthouse-google-client.json"), JSON.stringify(client()));      // (any name: its content)
     writeFileSync(join(DOWNLOADS, "notes.json"), JSON.stringify({ hello: "world" }));
   });
   const found = scr.locator(".gs-found");
-  await expect(found).toContainText("Use the Google client in Downloads/galaxia-google-client.json?");
+  await expect(found).toContainText("Use the Google client in Downloads/lighthouse-google-client.json?");
   const q = await consentOpened(context, () => found.getByRole("button", { name: "Use it" }).click());
   expect(q.get("client_id")).toBe(ID);
   expect(q.get("scope")).toContain("gmail.send");
-  expect(existsSync(join(DOWNLOADS, "galaxia-google-client.json"))).toBe(true);     // (the user's Downloads: only read)
+  expect(existsSync(join(DOWNLOADS, "lighthouse-google-client.json"))).toBe(true);     // (the user's Downloads: only read)
   expect(JSON.parse(readFileSync(join(SHARED, "client.json"), "utf8")).installed.client_id).toBe(ID);
   await expect(scr.locator(".gs-found")).toHaveCount(0);
   await expect(scr.getByRole("button", { name: "Sign in with Google" })).toBeVisible();
@@ -183,7 +183,7 @@ test("Set it up for me: the agent's steps, the user's turns, test users asked, t
   await report(page, instance, { request, step: "login", state: "done", account: "dana@example.com" });
   await expect(scr.locator(".gs")).toContainText("Using dana@example.com in the Browser.");
   await expect(scr.locator(".gs-turn")).toHaveCount(0);
-  await report(page, instance, { request, step: "project", state: "done", project: "galaxia-mail-and-calendar-1" });
+  await report(page, instance, { request, step: "project", state: "done", project: "lighthouse-mail-and-calendar-1" });
   await report(page, instance, { request, step: "apis", state: "done" });
   await report(page, instance, { request, step: "consent", state: "your_turn" });
   await expect(scr.locator(".gs-turn")).toHaveText("Your turn in the Browser: tick “I agree”, then Continue and Create.");

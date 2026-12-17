@@ -10,12 +10,12 @@ import time
 import unittest
 from unittest import mock
 
-from galaxia_app.testing import FakeGalaxia
+from lighthouse_app.testing import FakeLighthouse
 
 import made_up_inbox
-from galaxia_mail import backend as be
-from galaxia_mail.providers.sample import ME, P, Sample
-from galaxia_mail.store import Store
+from lighthouse_mail import backend as be
+from lighthouse_mail.providers.sample import ME, P, Sample
+from lighthouse_mail.store import Store
 from test_mail import FOLDER
 
 THREAD = re.compile(r"^### thread (\S+?)(?::| \()", re.M)
@@ -25,7 +25,7 @@ class OlderTest(unittest.TestCase):
     def setUp(self):
         self.data = tempfile.mkdtemp(prefix="mail-o-")
         self.addCleanup(shutil.rmtree, self.data, True)
-        env = {k: v for k, v in os.environ.items() if k not in (be.AGENT_ENV, "GALAXIA_MAIL_PROVIDER")}
+        env = {k: v for k, v in os.environ.items() if k not in (be.AGENT_ENV, "LIGHTHOUSE_MAIL_PROVIDER")}
         env[be.AGENT_ENV] = "hold"
         patcher = mock.patch.dict(os.environ, env, clear=True)
         patcher.start()
@@ -41,7 +41,7 @@ class OlderTest(unittest.TestCase):
             store.close()
         made = []
         self.sample = Sample(self.data)                  # (as kept: a restart reads the mailbox again)
-        self.fake = FakeGalaxia(lambda g: made.append(be.setup(g, self.sample)), folder=FOLDER, data=self.data,
+        self.fake = FakeLighthouse(lambda g: made.append(be.setup(g, self.sample)), folder=FOLDER, data=self.data,
                                 home=self.data)
         self.app = made[0]
         self.app._stop.set()                             # (its loops stopped: the test turns its clock itself)

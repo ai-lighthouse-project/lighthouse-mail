@@ -3,7 +3,7 @@ each split, newsletters with remote images, a flight and a hotel, attachments (a
 drafts, spam and trash -- dated relative to when each was first made ("now"). Three boxes, one per account (BOXES):
 "work" (the richest; a second address, hiring@, to send from), "personal", and "side" (a small one, for trying "Add
 account"). What the app does to a box (archive, star, send, drafts) is kept in the app's data folder (sample.json,
-sample-<box>.json), so it stays across restarts. Never offered by the real panel: GALAXIA_MAIL_PROVIDER=sample chooses
+sample-<box>.json), so it stays across restarts. Never offered by the real panel: LIGHTHOUSE_MAIL_PROVIDER=sample chooses
 it, for a scratch platform and the app's tests."""
 
 import base64
@@ -19,8 +19,8 @@ import time
 import zlib
 from typing import Dict, Iterable, List, Optional, Tuple
 
-from galaxia_mail.mime import html_to_text, people, person
-from galaxia_mail.providers.base import HistoryGone, NotFoundError, Offline, Provider
+from lighthouse_mail.mime import html_to_text, people, person
+from lighthouse_mail.providers.base import HistoryGone, NotFoundError, Offline, Provider
 
 ME = {"name": "Jordan Lee", "address": "jordan@northwind.example"}
 HIRING = {"name": "Northwind Hiring", "address": "hiring@northwind.example"}

@@ -3,7 +3,7 @@
 // counts them, and a split longer than a page read a page at a time as it's scrolled. (A mailbox bigger than what Mail
 // keeps: the Python tests, test_counts.py.)
 import type { FrameLocator } from "@playwright/test";
-import { expect, test } from "./galaxia/test";
+import { expect, test } from "./lighthouse/test";
 import { appGet, appPost, focusList, opened } from "./mail";
 
 

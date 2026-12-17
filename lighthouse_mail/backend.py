@@ -1,11 +1,11 @@
-"""Mail's backend: a plain program, run as its manifest says (`python -m galaxia_mail.backend`, in the app's folder) --
-`setup(galaxia)` registers what it answers on the `galaxia` object (connect()'s, or a test's FakeGalaxia's), then
-`galaxia.run()` serves it: the user's Gmail in a panel, keyboard-first, with AI done by the app's own
+"""Mail's backend: a plain program, run as its manifest says (`python -m lighthouse_mail.backend`, in the app's folder) --
+`setup(lighthouse)` registers what it answers on the `lighthouse` object (connect()'s, or a test's FakeLighthouse's), then
+`lighthouse.run()` serves it: the user's Gmail in a panel, keyboard-first, with AI done by the app's own
 agent, and tools for any agent attached to it.
 
 Where the mail is: accounts, any number, each a mailbox with a provider of its own (providers/): `google` (Gmail's REST
 API, each account signed in with the same OAuth client of the user's own: providers/google.py) or `sample` (made-up
-mailboxes: GALAXIA_MAIL_PROVIDER=sample). Each account syncs, reconnects and says its state on its own; one account
+mailboxes: LIGHTHOUSE_MAIL_PROVIDER=sample). Each account syncs, reconnects and says its state on its own; one account
 expiring or offline never stops the others. One cache (store.py: mail.db in the app's data folder) keeps each thread
 with its account. The accounts serve every gatherer; each gatherer has one instance -- its panel -- and the agents
 attached to it. (Mail from before accounts -- one mailbox -- becomes the first account on its first start.)
@@ -42,7 +42,7 @@ attached to it. (Mail from before accounts -- one mailbox -- becomes the first a
 
 Mail never sends on an agent's behalf: only the user's Send in the panel sends.
 
-Its panel's requests, each a route (the panel's galaxia.request): GET state, list, thread, contact, contacts,
+Its panel's requests, each a route (the panel's lighthouse.request): GET state, list, thread, contact, contacts,
 attachment, searches, setup; POST act, view, send, unsend, upload, draft/save, draft/delete, draft/settle, ai/write,
 ai/ask, settings, images, connect (an account added, or signed in again), disconnect (every account), account/remove,
 account/update, account/default, notified, undo_agent, scheduled/cancel, label/create, sync, sample/deliver,
@@ -59,20 +59,20 @@ import time
 import uuid
 from typing import Callable, Dict, Iterable, List, Optional, Tuple
 
-from galaxia_app import Busy, Caller, GalaxiaError, Here, Instance, Invalid, NotFound, Refused, Response, ToolResult, \
+from lighthouse_app import Busy, Caller, LighthouseError, Here, Instance, Invalid, NotFound, Refused, Response, ToolResult, \
     connect
 
-from galaxia_mail import invites, mime
-from galaxia_mail.clean import clean
-from galaxia_mail.google_home import AutoSetup, ClientError, Shared, shown_id
-from galaxia_mail.providers import AuthExpired, HistoryGone, Offline, ProviderError, chosen
-from galaxia_mail.providers.base import NotFoundError
-from galaxia_mail.store import Store, shown_messages
-from galaxia_mail.quoting import QUOTED, automated, for_agent, quoted
+from lighthouse_mail import invites, mime
+from lighthouse_mail.clean import clean
+from lighthouse_mail.google_home import AutoSetup, ClientError, Shared, shown_id
+from lighthouse_mail.providers import AuthExpired, HistoryGone, Offline, ProviderError, chosen
+from lighthouse_mail.providers.base import NotFoundError
+from lighthouse_mail.store import Store, shown_messages
+from lighthouse_mail.quoting import QUOTED, automated, for_agent, quoted
 
 STREAM = "Mail"
 AGENT_NAME = "Mail"
-AGENT_ENV = "GALAXIA_MAIL_AGENT"          # "off": the app's own agent never started, the AI off; "hold": its messages
+AGENT_ENV = "LIGHTHOUSE_MAIL_AGENT"          # "off": the app's own agent never started, the AI off; "hold": its messages
                                           # kept, not sent (its tests answer them with its tools)
 CREDENTIALS = "credentials.json"           # what Mail kept itself before the shared sign-in (google_home.py):
 MOVED = "credentials.moved.json"           # moved into <home>/google on the first start, kept here under this name
@@ -96,8 +96,8 @@ SEND_RETRY, SEND_TRIES = 60.0, 30
 JOB_TIMEOUT = 900.0            # seconds a job may run (triage, a follow-up) before it's closed all the same
 JOB_NAMES = {"triage": "Mail · sorting", "followup": "Mail · follow-up"}     # each job's agent, as the list shows it
 JOBS_KEPT = 200                # the job agents remembered (the setting "job_agents"): never taken for Mail's own
-try:                           # (a galaxia_app of before Lighthouse's apps protocol 1.19 has no agents.job)
-    from galaxia_app.parts import HereAgentsOwn as _Agents
+try:                           # (a lighthouse_app of before Lighthouse's apps protocol 1.19 has no agents.job)
+    from lighthouse_app.parts import HereAgentsOwn as _Agents
     SDK_JOBS = hasattr(_Agents, "job")
 except ImportError:            # pragma: no cover
     SDK_JOBS = False
@@ -151,258 +151,258 @@ OLDER_FETCH = 5                # ... at most this many fetched each tick
 # ("signature": the default account's, as a setting; each account has its own: account/update)
 
 
-def setup(galaxia, provider=None) -> "Mail":
-    """Mail's handlers, registered on `galaxia` -> what it keeps (Mail), for its program to stop and a test to look
+def setup(lighthouse, provider=None) -> "Mail":
+    """Mail's handlers, registered on `lighthouse` -> what it keeps (Mail), for its program to stop and a test to look
     into. `provider`: a test's own mailbox, or a list of them (one account each, in order) -- else the accounts kept,
     on the environment's provider (providers.chosen)."""
-    app = Mail(galaxia, provider)
+    app = Mail(lighthouse, provider)
 
-    @galaxia.instances.on_open
+    @lighthouse.instances.on_open
     def opened(here, args):
         app.opened()
         return {"title": "Mail"}
 
-    @galaxia.schedules.on("sync")
+    @lighthouse.schedules.on("sync")
     def sync_schedule(due):
         app.kick()
 
-    @galaxia.agents.on_attached
-    @galaxia.agents.on_detached
+    @lighthouse.agents.on_attached
+    @lighthouse.agents.on_detached
     def agents_changed(here, channel):
         try:
             here.panels.tell({"kind": "agents", "attached": here.agents.attached()})
-        except GalaxiaError:
+        except LighthouseError:
             pass
 
-    @galaxia.panels.on_close
+    @lighthouse.panels.on_close
     def panel_closed(here, panel):
         app.forget_view(here.instance)
 
     # -- tools: any attached agent's, and the app's own agent's
 
-    @galaxia.tools.handle("read")
+    @lighthouse.tools.handle("read")
     def read(here, args, caller):
         app.used(caller)
         return app.tool(lambda: app.read_tool(here.instance, args))
 
-    @galaxia.tools.handle("search")
+    @lighthouse.tools.handle("search")
     def search_tool(here, args, caller):
         app.used(caller)
         return app.tool(lambda: app.search_tool(args))
 
-    @galaxia.tools.handle("draft")
+    @lighthouse.tools.handle("draft")
     def draft_tool(here, args, caller):
         app.used(caller)
         return app.tool(lambda: app.draft_tool(here.instance, args, caller))
 
-    @galaxia.tools.handle("label")
+    @lighthouse.tools.handle("label")
     def label_tool(here, args, caller):
         app.used(caller)
         return app.tool(lambda: app.label_tool(here.instance, args, caller))
 
-    @galaxia.tools.handle("triage")
+    @lighthouse.tools.handle("triage")
     def triage_tool(here, args, caller):
         app.used(caller)
         return app.tool(lambda: app.triage_tool(args))
 
-    @galaxia.tools.handle("write")
+    @lighthouse.tools.handle("write")
     def write_tool(here, args, caller):
         app.used(caller)
         return app.tool(lambda: app.write_tool(args))
 
-    @galaxia.tools.handle("answer")
+    @lighthouse.tools.handle("answer")
     def answer_tool(here, args, caller):
         app.used(caller)
         return app.tool(lambda: app.answer_tool(args))
 
-    @galaxia.tools.handle("setup")
+    @lighthouse.tools.handle("setup")
     def setup_tool(here, args, caller):
         return app.tool(lambda: app.setup_tool(args))
 
     # -- its panel's requests (module doc)
 
-    @galaxia.requests.get("state")
+    @lighthouse.requests.get("state")
     def state(here, q):
         return app.state(here.instance)
 
-    @galaxia.requests.get("setup")
+    @lighthouse.requests.get("setup")
     def setup_route(here, q):
         return app.setup()
 
-    @galaxia.requests.get("list")
+    @lighthouse.requests.get("list")
     def list_route(here, q):
         return app.list_view(str(q.get("view") or "split:important"), fresh=bool(q.get("fresh")),
                              most=max(1, min(_int(q.get("most"), 100), 20000)),
                              account=str(q.get("account") or "") or None, past=bool(q.get("past")))
 
-    @galaxia.requests.get("thread")
+    @lighthouse.requests.get("thread")
     def thread_route(here, q):
         return app.thread_view(str(q.get("id") or ""), fresh=bool(q.get("fresh")))
 
-    @galaxia.requests.get("contact")
+    @lighthouse.requests.get("contact")
     def contact_route(here, q):
         return app.contact(str(q.get("address") or ""))
 
-    @galaxia.requests.get("contacts")
+    @lighthouse.requests.get("contacts")
     def contacts_route(here, q):
         return {"contacts": app.store.contacts(str(q.get("q") or ""), _int(q.get("most"), 8))}
 
-    @galaxia.requests.get("searches")
+    @lighthouse.requests.get("searches")
     def searches_route(here, q):
         return {"searches": app.store.searches()}
 
-    @galaxia.requests.get("attachment")
+    @lighthouse.requests.get("attachment")
     def attachment_route(here, q):
         path, kind, name = app.attachment_file(str(q.get("m") or ""), str(q.get("a") or ""))
         return Response.file_at(path, kind, filename=name, download=bool(q.get("dl")))
 
-    @galaxia.requests.post("invite/preview")
+    @lighthouse.requests.post("invite/preview")
     def preview_route(here, body):
         b = _object(body)
         return app.calendar_invite(str(b.get("message") or ""), str(b.get("eid") or ""), str(b.get("choice") or ""))
 
-    @galaxia.requests.post("invite/respond")
+    @lighthouse.requests.post("invite/respond")
     def respond_route(here, body):
         b = _object(body)
         return app.calendar_invite(str(b.get("message") or ""), str(b.get("eid") or ""), str(b.get("choice") or ""),
                                    reviewed_etag=str(b.get("etag") or ""))
 
-    @galaxia.requests.post("act")
+    @lighthouse.requests.post("act")
     def act_route(here, body):
         b = _object(body)
         return app.act(str(b.get("action") or ""), _ids(b.get("threads")), label=str(b.get("label") or ""),
                        until=b.get("until"))
 
-    @galaxia.requests.post("view")
+    @lighthouse.requests.post("view")
     def view_route(here, body):
         app.viewed(here.instance, _object(body))
         return {"ok": True}
 
-    @galaxia.requests.post("send")
+    @lighthouse.requests.post("send")
     def send_route(here, body):
         b = _object(body)
         return {"held": app.send(here.instance, _object(b.get("compose")), at=b.get("at"),
                                  remind_days=b.get("remind_days"), agent_draft=str(b.get("agent_draft") or ""))}
 
-    @galaxia.requests.post("unsend")
+    @lighthouse.requests.post("unsend")
     def unsend_route(here, body):
         return app.unsend(str(_object(body).get("id") or ""))
 
-    @galaxia.requests.post("upload", raw=True)
+    @lighthouse.requests.post("upload", raw=True)
     def upload_route(here, data, request):
         return app.stage(request.query.get("name", ""), request.query.get("type", ""), data or b"")
 
-    @galaxia.requests.post("draft/save")
+    @lighthouse.requests.post("draft/save")
     def draft_save(here, body):
         b = _object(body)
         return app.save_draft(_object(b.get("compose")), str(b.get("draft_id") or ""),
                               str(b.get("draft_account") or ""))
 
-    @galaxia.requests.post("draft/delete")
+    @lighthouse.requests.post("draft/delete")
     def draft_delete(here, body):
         b = _object(body)
         app.delete_draft(str(b.get("draft_id") or ""), str(b.get("account") or ""))
         return {"ok": True}
 
-    @galaxia.requests.post("draft/settle")
+    @lighthouse.requests.post("draft/settle")
     def draft_settle(here, body):
         return {"draft": app.settle(here.instance, _object(body))}
 
-    @galaxia.requests.post("ai/write")
+    @lighthouse.requests.post("ai/write")
     def ai_write(here, body):
         return app.ask_write(here.instance, _object(body))
 
-    @galaxia.requests.post("ai/ask")
+    @lighthouse.requests.post("ai/ask")
     def ai_ask(here, body):
         return app.ask_question(here.instance, str(_object(body).get("question") or ""))
 
-    @galaxia.requests.post("settings")
+    @lighthouse.requests.post("settings")
     def settings_route(here, body):
         return {"settings": app.set_settings(_object(body))}
 
-    @galaxia.requests.post("images")
+    @lighthouse.requests.post("images")
     def images_route(here, body):
         b = _object(body)
         app.store.allow_images(str(b.get("sender") or ""), b.get("always") is not False)
         return {"ok": True}
 
-    @galaxia.requests.post("connect")
+    @lighthouse.requests.post("connect")
     def connect_route(here, body):
         return app.sign_in(_object(body))
 
-    @galaxia.requests.post("disconnect")
+    @lighthouse.requests.post("disconnect")
     def disconnect_route(here, body):
         return {"setup": app.disconnect()}
 
-    @galaxia.requests.post("google/use_found")
+    @lighthouse.requests.post("google/use_found")
     def use_found(here, body):
         b = _object(body)
         return app.use_found(str(b.get("name") or ""), str(b.get("where") or ""))
 
-    @galaxia.requests.post("google/auto")
+    @lighthouse.requests.post("google/auto")
     def auto_start(here, body):
         return {"setup": app.auto_start(here)}
 
-    @galaxia.requests.post("google/auto/cancel")
+    @lighthouse.requests.post("google/auto/cancel")
     def auto_cancel(here, body):
         app.need_auto().cancel()
         return {"setup": app.setup()}
 
-    @galaxia.requests.post("google/auto/answer")
+    @lighthouse.requests.post("google/auto/answer")
     def auto_answer(here, body):
         return {"setup": app.auto_answer(_object(body).get("addresses"))}
 
-    @galaxia.requests.post("google/auto/dismiss")
+    @lighthouse.requests.post("google/auto/dismiss")
     def auto_dismiss(here, body):
         app.need_auto().dismiss()
         return {"setup": app.setup()}
 
-    @galaxia.requests.post("account/remove")
+    @lighthouse.requests.post("account/remove")
     def account_remove(here, body):
         return {"setup": app.remove_account(str(_object(body).get("account") or ""))}
 
-    @galaxia.requests.post("account/update")
+    @lighthouse.requests.post("account/update")
     def account_update(here, body):
         b = _object(body)
         return {"setup": app.update_account(str(b.get("account") or ""), b)}
 
-    @galaxia.requests.post("account/default")
+    @lighthouse.requests.post("account/default")
     def account_default(here, body):
         return {"setup": app.set_default(str(_object(body).get("account") or ""))}
 
-    @galaxia.requests.post("notified")
+    @lighthouse.requests.post("notified")
     def notified_route(here, body):
         app.seen(str(_object(body).get("thread") or ""))
         return {"ok": True}
 
-    @galaxia.requests.post("undo_agent")
+    @lighthouse.requests.post("undo_agent")
     def undo_agent(here, body):
         return {"item": app.undo_agent(_int(_object(body).get("n"), 0))}
 
-    @galaxia.requests.post("scheduled/cancel")
+    @lighthouse.requests.post("scheduled/cancel")
     def cancel_scheduled(here, body):
         return app.unsend(str(_object(body).get("id") or ""))
 
-    @galaxia.requests.post("label/create")
+    @lighthouse.requests.post("label/create")
     def label_create(here, body):
         b = _object(body)
         return {"label": app.create_label(str(b.get("name") or ""), str(b.get("account") or "") or None)}
 
-    @galaxia.requests.post("sync")
+    @lighthouse.requests.post("sync")
     def sync_now(here, body):
         app.kick()
         return {"ok": True}
 
-    @galaxia.requests.post("sample/deliver")
+    @lighthouse.requests.post("sample/deliver")
     def sample_deliver(here, body):
         return app.sample_deliver(_object(body))
 
-    @galaxia.requests.post("sample/offline")
+    @lighthouse.requests.post("sample/offline")
     def sample_offline(here, body):
         app.sample_offline(_object(body))
         return {"ok": True}
 
-    @galaxia.requests.post("sample/reset")
+    @lighthouse.requests.post("sample/reset")
     def sample_reset(here, body):
         app.sample_reset()
         return {"ok": True}
@@ -435,11 +435,11 @@ class Account:
 
 class Mail:
     """What the backend keeps (module doc): the accounts and their providers, the cache, what each panel has open, the
-    AI's work in flight -- and the `galaxia` object, to reach its instances unasked."""
+    AI's work in flight -- and the `lighthouse` object, to reach its instances unasked."""
 
-    def __init__(self, galaxia, provider=None):
-        self.galaxia = galaxia
-        self.folder = galaxia.data.folder()
+    def __init__(self, lighthouse, provider=None):
+        self.lighthouse = lighthouse
+        self.folder = lighthouse.data.folder()
         self.store = Store(os.path.join(self.folder, "mail.db"))
         given = list(provider) if isinstance(provider, (list, tuple)) else [provider] if provider is not None else []
         self._given = given
@@ -496,7 +496,7 @@ class Mail:
                 self.accounts[metas[i]["key"]] = Account(metas[i]["key"], p)
             self._save_metas(metas)
         elif self.kind == "sample":
-            from galaxia_mail.providers.sample import Sample
+            from lighthouse_mail.providers.sample import Sample
             if not metas and not self.store.setting("accounts_made"):
                 metas = self._sample_metas()
                 self._save_metas(metas)
@@ -586,15 +586,15 @@ class Mail:
 
     def instances(self) -> List[Here]:
         try:
-            return [self.galaxia.at(i) for i in self.galaxia.instances.list()]
-        except GalaxiaError:
+            return [self.lighthouse.at(i) for i in self.lighthouse.instances.list()]
+        except LighthouseError:
             return []
 
     def tell_panels(self, message: dict) -> None:
         for here in self.instances():
             try:
                 here.panels.tell(message)
-            except GalaxiaError:
+            except LighthouseError:
                 pass
 
     def _sync_loop(self) -> None:
@@ -645,13 +645,13 @@ class Mail:
         color = next((c for c in ACCOUNT_COLORS if c not in used), ACCOUNT_COLORS[(n - 1) % len(ACCOUNT_COLORS)])
         label = ""
         if box:
-            from galaxia_mail.providers.sample import BOXES
+            from lighthouse_mail.providers.sample import BOXES
             label = BOXES.get(box, {}).get("label", "")
         return {"key": f"a{n}", "address": address.lower(), "name": name, "label": label, "color": color,
                 "signature": "", "box": box}
 
     def _sample_metas(self) -> List[dict]:
-        from galaxia_mail.providers.sample import BOXES
+        from lighthouse_mail.providers.sample import BOXES
         metas: List[dict] = []
         for box in ("work", "personal"):
             meta = self._new_meta(metas, BOXES[box]["me"]["address"], BOXES[box]["me"]["name"], box)
@@ -778,7 +778,7 @@ class Mail:
             raise
 
     def _open_google(self, a: Account, client: dict, tok: dict) -> None:
-        from galaxia_mail.providers import google
+        from lighthouse_mail.providers import google
         if not google.available():
             a.status, a.error = "error", ("Google's sign-in libraries (google-auth, google-auth-oauthlib) aren't "
                                           "installed for Mail.")
@@ -806,7 +806,7 @@ class Mail:
                 for here in self.instances():
                     try:
                         here.notices.clear(f"signin:{a.key}")
-                    except GalaxiaError:
+                    except LighthouseError:
                         pass
 
     def _lapsed(self, a: Account) -> None:
@@ -834,11 +834,11 @@ class Mail:
         client = self.shared.client() if self.shared is not None else None
         google_ready = True
         if self.kind == "google":
-            from galaxia_mail.providers import google
+            from lighthouse_mail.providers import google
             google_ready = google.available()
         more = []
         if self.kind == "sample":
-            from galaxia_mail.providers.sample import BOXES
+            from lighthouse_mail.providers.sample import BOXES
             have = {self.meta(k).get("box") for k in self.accounts}
             more = [b for b in BOXES if b not in have]
         return {"status": self.status, "error": self.error, "account": self.account, "provider": self.kind,
@@ -852,14 +852,14 @@ class Mail:
 
     def _home(self) -> str:
         try:
-            return self.galaxia.data.home()
-        except GalaxiaError:                              # (<home>/apps/mail/data: the home three folders up)
+            return self.lighthouse.data.home()
+        except LighthouseError:                              # (<home>/apps/mail/data: the home three folders up)
             return os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(self.folder))))
 
     def _open_shared(self) -> None:
         """The shared folder opened: Mail's scopes registered for every sign-in to ask, what Mail kept itself before
         moved in, and the accounts kept there taken up."""
-        from galaxia_mail.providers import google
+        from lighthouse_mail.providers import google
         self.shared = Shared(self._home(), "mail", google.SCOPES)
         self.shared.register()
         self.auto = AutoSetup(self.shared, "Mail", "mail_setup", self._setup_ask, self._setup_stop,
@@ -899,7 +899,7 @@ class Mail:
             os.chmod(os.path.join(self.folder, MOVED), 0o600)
 
     def _address_of(self, client: dict, tok: dict) -> str:
-        from galaxia_mail.providers import google
+        from lighthouse_mail.providers import google
         try:
             p = google.Gmail({"client": client, **tok, "scopes": list(google.SCOPES)})
             try:
@@ -1020,7 +1020,7 @@ class Mail:
         one consent connects the account in each. On the sample: the next made-up account, at once."""
         if self.kind == "sample":
             return self._sample_add()
-        from galaxia_mail.providers import google
+        from lighthouse_mail.providers import google
         if not google.available():
             raise Refused("Google's sign-in libraries (google-auth, google-auth-oauthlib) aren't installed for Mail. "
                           "Reinstall the app.")
@@ -1037,7 +1037,7 @@ class Mail:
         return self._start_sign_in(client, str(ask.get("address") or "").strip().lower())
 
     def _start_sign_in(self, client: dict, address: str = "") -> dict:
-        from galaxia_mail.providers import google
+        from lighthouse_mail.providers import google
         if self._signing is not None:
             self._signing.stop()
         self.sign_error = ""
@@ -1062,7 +1062,7 @@ class Mail:
     def _signed_in(self, client: dict, new: dict, info: dict) -> None:
         """A sign-in kept for its address, in the shared folder (every app that may use it takes it up): a new
         account, or one Mail has signed in again."""
-        from galaxia_mail.providers import google
+        from lighthouse_mail.providers import google
         address = (info.get("address") or "").lower()
         f = self.shared.save(address, new["refresh_token"], new.get("scopes") or google.SCOPES, client)
         with self._lock:
@@ -1132,11 +1132,11 @@ class Mail:
         if got is not None:
             try:
                 got[0].agents.interrupt(got[1])
-            except GalaxiaError:
+            except LighthouseError:
                 pass
 
     def _sample_add(self) -> dict:
-        from galaxia_mail.providers.sample import BOXES, Sample
+        from lighthouse_mail.providers.sample import BOXES, Sample
         with self._lock:
             metas = self._metas()
             have = {x.get("box") for x in metas}
@@ -2188,9 +2188,9 @@ class Mail:
 
     def forget_view(self, instance: Instance) -> None:
         try:
-            if self.galaxia.at(instance).panels.count():
+            if self.lighthouse.at(instance).panels.count():
                 return
-        except GalaxiaError:
+        except LighthouseError:
             pass
         self._views.pop(instance.id, None)
 
@@ -2198,9 +2198,9 @@ class Mail:
         if instance is None:
             return None
         try:
-            if not self.galaxia.at(instance).panels.count():
+            if not self.lighthouse.at(instance).panels.count():
                 return None
-        except GalaxiaError:
+        except LighthouseError:
             return None
         return self._views.get(instance.id) or {"thread": "", "view": ""}
 
@@ -2218,10 +2218,10 @@ class Mail:
             if self.many() else ""
         text = f"The user opened the thread \"{r['subject']}\" ({', '.join(r['who'])}) in the Mail panel" \
                f"{where}  [thread {t['id']}]"
-        here, now = self.galaxia.at(instance), time.time()
+        here, now = self.lighthouse.at(instance), time.time()
         try:
             chans = here.agents.attached()
-        except GalaxiaError:
+        except LighthouseError:
             return
         mine = self._own_channels(here)
         for chan in chans:
@@ -2230,7 +2230,7 @@ class Mail:
             try:
                 here.agents.tell(text, channel=chan, source=STREAM, author="the user", timestamp=now,
                                  id=f"mail-view:{instance.id}:{now:.6f}:{chan}")
-            except GalaxiaError:
+            except LighthouseError:
                 pass
 
     def seen(self, tid: str) -> None:
@@ -2239,7 +2239,7 @@ class Mail:
             for here in self.instances():
                 try:
                     here.notices.clear(key)
-                except GalaxiaError:
+                except LighthouseError:
                     pass
 
     # -- new mail
@@ -2285,7 +2285,7 @@ class Mail:
         for here in self.instances():
             try:
                 chans = here.agents.attached()
-            except GalaxiaError:
+            except LighthouseError:
                 continue
             mine = self._own_channels(here)
             for chan in chans:
@@ -2294,7 +2294,7 @@ class Mail:
                 try:
                     here.agents.tell(text, channel=chan, source=STREAM, author=mime.name_of(frm),
                                      timestamp=m.get("date") or time.time(), id=f"mail:{m['id']}:{chan}")
-                except GalaxiaError:
+                except LighthouseError:
                     pass
 
     def _notify_new(self, t: dict, m: dict, vip: bool = False) -> None:
@@ -2311,7 +2311,7 @@ class Mail:
         for here in self.instances():
             try:
                 here.notices.send(title, text, key, ["ag", "system"] if pop else [], where)
-            except GalaxiaError:
+            except LighthouseError:
                 pass
 
     # -- the tick: snoozes waking, reminders due, messages held to send, the AI's batches
@@ -2666,7 +2666,7 @@ class Mail:
             if not d.get("gatherer") or here.instance.gatherer == d.get("gatherer"):
                 try:
                     here.agents.tell(text, channel=d["by_channel"], source=STREAM, author="the user")
-                except GalaxiaError:
+                except LighthouseError:
                     continue
                 return
 
@@ -2675,7 +2675,7 @@ class Mail:
         for here in heres:
             try:
                 here.events.insert([{"type": type_, "payload": payload}], channel=channel)
-            except GalaxiaError:
+            except LighthouseError:
                 pass
 
     # -- the app's own agent
@@ -2693,7 +2693,7 @@ class Mail:
                 try:
                     if a.get("channel") in i.agents.attached():
                         found.append(i)
-                except GalaxiaError:
+                except LighthouseError:
                     pass
             inst = next((i for i in found if i.instance.id == a.get("instance")), found[0] if found else None)
             if inst is not None:
@@ -2710,7 +2710,7 @@ class Mail:
         for i in self.instances():
             try:
                 rows = [r for r in i.agents.list() if r.get("channel")]
-            except GalaxiaError:
+            except LighthouseError:
                 continue
             if any("own" in r for r in rows):                       # (1.18) the platform says which are its own
                 jobs = set(self.store.setting("job_agents") or [])   # (a job's agent is its own too: never this)
@@ -2763,7 +2763,7 @@ class Mail:
         except Busy:
             self._later(text, said, key)
             return True
-        except GalaxiaError as exc:
+        except LighthouseError as exc:
             self.agent_error = f"Mail's AI couldn't be reached: {exc}"
             self.tell_panels({"kind": "status", "setup": self.setup()})
             return False
@@ -2773,7 +2773,7 @@ class Mail:
         agents.close and the library has agents.job (Lighthouse's apps protocol 1.19)."""
         if self.jobs is not None:
             return self.jobs
-        return SDK_JOBS and bool(self.galaxia.has("agents.close"))
+        return SDK_JOBS and bool(self.lighthouse.has("agents.close"))
 
     def _job(self, text: str, said: dict, key: str, ended: Optional[Callable[[dict], None]] = None,
              instance: Optional[Here] = None) -> bool:
@@ -2811,7 +2811,7 @@ class Mail:
             got = inst.agents.job(text, name=JOB_NAMES.get(said.get("kind") or "", AGENT_NAME), timeout=JOB_TIMEOUT,
                                   **said)
             self.agent_error = ""
-        except GalaxiaError as exc:
+        except LighthouseError as exc:
             self.agent_error = f"Mail's AI couldn't be reached: {exc}"
         finally:
             with self._lock:
@@ -2845,7 +2845,7 @@ class Mail:
                 if tries + 1 < SEND_TRIES:
                     with self._lock:
                         self._outbox.append([text, said, key, tries + 1])
-            except GalaxiaError as exc:
+            except LighthouseError as exc:
                 self.agent_error = f"Mail's AI couldn't be reached: {exc}"
         with self._lock:
             if self._outbox and self._outbox_timer is None and not self._stop.is_set():
@@ -3273,7 +3273,7 @@ class Mail:
         what = instruction or {"shorter": "make it shorter", "friendlier": "make it friendlier",
                                "formal": "make it more formal", "grammar": "fix the grammar"}[change]
         text = self._write_message(a["id"], compose, instruction, change)
-        here = self.galaxia.at(instance) if instance else None
+        here = self.lighthouse.at(instance) if instance else None
         fields = {"what": what[:80], **({"words": instruction} if instruction else {})}  # (1.16) what they typed, whole
         if not self._tell_agent(text, {"kind": "write", "fields": fields}, instance=here):
             self.store.answer(a["id"], {"error": self.agent_error}, status="failed")
@@ -3287,7 +3287,7 @@ class Mail:
             key, address = a.key, sender["address"]
             name = self._own_name(a, address)
             user = f"The user is {name}, writing from {address}." if name else f"The user writes from {address}."
-        except GalaxiaError:
+        except LighthouseError:
             key, user = "", ""
         parts = [f"(Mail · write: {what[:80]})", "", f"Write an email in the user's voice. {user}".rstrip()]
         tid = str(compose.get("thread") or "")
@@ -3352,7 +3352,7 @@ class Mail:
                 f"with request \"{a['id']}\", the answer in a few sentences (plain, concrete: dates, times, amounts, "
                 "who), and `threads`: the ids of the threads it comes from. If the mail doesn't say, answer that. "
                 "Don't change, label or draft anything.")
-        here = self.galaxia.at(instance) if instance else None
+        here = self.lighthouse.at(instance) if instance else None
         if not self._tell_agent(text, {"kind": "ask", "fields": {"question": question[:80], "words": question}},
                                 instance=here):
             self.store.answer(a["id"], {"error": self.agent_error}, status="failed")
@@ -3398,7 +3398,7 @@ class Mail:
     def tool(self, answer: Callable[[], object]) -> ToolResult:
         try:
             got = answer()
-        except GalaxiaError as exc:
+        except LighthouseError as exc:
             return ToolResult.error(str(exc))
         except ProviderError as exc:
             return ToolResult.error(f"Gmail: {exc}")
@@ -3625,7 +3625,7 @@ class Mail:
         if here is not None:
             try:
                 mine |= {str(r["channel"]) for r in here.agents.list() if r.get("own") and r.get("channel")}
-            except GalaxiaError:
+            except LighthouseError:
                 pass
         return mine
 
@@ -3635,16 +3635,16 @@ class Mail:
             return False
         if channel in {self._agent_channel(), *(self.store.setting("job_agents") or [])}:
             return True
-        return instance is not None and channel in self._own_channels(self.galaxia.at(instance))
+        return instance is not None and channel in self._own_channels(self.lighthouse.at(instance))
 
     def _caller_name(self, instance: Optional[Instance], caller: Caller) -> str:
         if self._is_mails(instance, caller.channel):
             return "Mail's AI"
         try:
-            for a in self.galaxia.at(instance).agents.list():
+            for a in self.lighthouse.at(instance).agents.list():
                 if a.get("channel") == caller.channel:
                     return a.get("name") or "an agent"
-        except (GalaxiaError, AttributeError):
+        except (LighthouseError, AttributeError):
             pass
         return "an agent"
 
@@ -3700,7 +3700,7 @@ class Mail:
         c = d["data"]
         try:
             a, sender = self._sender(c)
-        except GalaxiaError:
+        except LighthouseError:
             return
         if a.provider is None:
             return
@@ -3857,7 +3857,7 @@ class Mail:
         a = self.find_account(ask.get("account")) if self.accounts else None
         if self.kind != "sample" or a is None or not hasattr(a.provider, "deliver"):
             raise Refused("Only the sample mailbox takes made-up mail.")
-        from galaxia_mail.providers.sample import P
+        from lighthouse_mail.providers.sample import P
         who = P.get(str(ask.get("from") or "maya"), P["maya"])
         got = a.provider.deliver(who, str(ask.get("subject") or "Quick question"),
                                  str(ask.get("text") or "Do you have a minute today?"),
@@ -3885,7 +3885,7 @@ class Mail:
         them forgotten: its browser tests start each from the same mailboxes."""
         if self.kind != "sample":
             raise Refused("Only the sample mailbox is made again.")
-        from galaxia_mail.providers.sample import Sample
+        from lighthouse_mail.providers.sample import Sample
         with self._sync_lock:
             with self._lock:
                 for t in self._send_timers.values():
@@ -4086,7 +4086,7 @@ def _ids(value) -> List[str]:
 
 
 if __name__ == "__main__":
-    galaxia = connect()
-    app = setup(galaxia)
-    galaxia.run()
+    lighthouse = connect()
+    app = setup(lighthouse)
+    lighthouse.run()
     app.stop()
